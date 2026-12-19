@@ -1,9 +1,11 @@
+import {vault} from './vault.js'
 import {createServer} from 'node:http'
 import {readFileSync,mkdirSync} from 'node:fs'
 import {queue} from './queue.js'
 const dir=process.env.DATA_DIR||'data'
 mkdirSync(dir,{recursive:true,mode:0o700})
 const q=queue(dir+'/daylist.sqlite')
+const sync=process.env.DAYLIST_USERS?vault(dir+'/sync.sqlite',JSON.parse(process.env.DAYLIST_USERS)):null
 async function run(){
  try{await q.tick()}catch(e){console.warn(e.code)}
  setTimeout(run,5000)
@@ -15,6 +17,7 @@ createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
  try{
+  if(req.url==='/sync'&&sync)return await sync.serve(req,res)
   if(req.url==='/key')return res.end(q.publicKey)
   if(req.url==='/schedule'&&req.method==='POST'&&req.headers['content-type']==='application/json'){
    let data=''

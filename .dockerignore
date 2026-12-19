@@ -3,3 +3,8 @@ data
 *.zip
 .env
 .git
+native
+desktop
+tests
+*.bundle
+*.sha256

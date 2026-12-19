@@ -4,6 +4,7 @@ services:
     restart: unless-stopped
     environment:
       VAPID_SUBJECT: mailto:${EMAIL:?Set EMAIL}
+      DAYLIST_USERS: ${DAYLIST_USERS:-}
     volumes:
       - reminders:/app/data
   gateway:
