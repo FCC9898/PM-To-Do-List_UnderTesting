@@ -217,3 +217,9 @@ summary{cursor:pointer;font-weight:600}
 .milestones .earned{background:#e4f4ec;color:#126452;font-weight:600}
 @media(max-width:620px){#buddy{right:3%;bottom:8%}#buddy .fox{width:72px;height:70px}.xp{padding:6px 8px 5px;font-size:10px}.xp b{font-size:11px}.hero h1{max-width:57%}#progress{font-size:12px;max-width:58%}}
 @media(prefers-reduced-motion:reduce){#buddy:hover .fox{transform:none}}
+.buddies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.buddies button{position:relative;flex-direction:column;gap:3px;padding:8px 2px;border:2px solid transparent;background:#faf5ec;color:#44554c}
+.buddies .fox{width:100%;max-width:76px;height:auto}
+.buddies button:hover{background:#f0f5ec}
+.buddies button[aria-pressed=true]{border-color:#107867;background:#e4f4ec;color:#096353;font-weight:700}
+.buddies button[aria-pressed=true]:after{content:'✓';position:absolute;right:-4px;top:-6px;border-radius:50%;background:#107867;color:white;width:18px;line-height:18px;font-size:12px}

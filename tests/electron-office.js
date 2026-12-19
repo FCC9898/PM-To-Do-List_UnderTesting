@@ -50,6 +50,12 @@ try{
  await page.waitForSelector('#items article')
  await page.click('#applyImport')
  assert.equal(await page.evaluate(()=>window.daylistDesktop.load().data.tasks.length),upgrade?6:5)
- console.log('Electron workbench passed')
+ await page.click('#buddy')
+ await page.click('[data-buddy="panda"]')
+ await page.reload()
+ await page.waitForSelector('#buddy .fox')
+ assert.match(await page.innerText('#buddy'),/熊貓/)
+ assert.equal(await page.evaluate(()=>window.daylistDesktop.load().data.buddy),'panda')
+ console.log('Electron workbench and character selection passed')
 }catch(e){console.error((await (await app.firstWindow()).innerText('body')).slice(-260));throw e}
 finally{await app.close();fs.rmSync(dir,{recursive:true,force:true})}

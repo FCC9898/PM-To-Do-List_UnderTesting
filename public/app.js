@@ -11,6 +11,8 @@ const colors=['#47a18b','#ec9a5d','#8290ce','#d97c91','#d3b043']
 const views={all:['inbox','全部待辦'],today:['sun','今天'],late:['alarm-clock','已逾期'],waiting:['clock','等待回覆'],high:['star','重要事項'],future:['calendar-days','即將到來'],done:['circle-check','已完成']}
 const desktop=window.daylistDesktop
 const initial=desktop?.load()
+const buddies={fox:'小狐',cat:'小貓',panda:'熊貓',bunny:'小兔'}
+const buddyKey=()=>Object.hasOwn(buddies,state.buddy)?state.buddy:'fox'
 const state=(desktop?initial.data:JSON.parse(localStorage.getItem('daylist')))||{tasks:[],lists:['個人','工作','生活'].map((name,i)=>({name,id:uid(),color:colors[i]})),templates:['喝水','運動','買日用品'],enabled:false}
 if(desktop){
  state.autoStart=initial.autoStart
@@ -209,7 +211,7 @@ document.addEventListener('click',e=>{
  }
 })
 function help(){
- if(desktop)return modal('日序 1.8 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
+ if(desktop)return modal('日序 1.9 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
  <p>提醒保存在這台電腦，不需連網。關閉或最小化視窗後，日序會留在右下角系統匣。按日序圖示即可開啟，按右鍵可完全結束。</p>
  <p>在鈴鐺設定中可測試通知、調整音效和登入時自動啟動。睡眠或關機期間無法準時通知，恢復執行後會補發未滿一小時的提醒。</p>
  <p>常用項目旁的鉛筆可以修改範本。點擊範本就會以所選分類和提醒時間加入待辦。</p>`)
@@ -437,7 +439,7 @@ function finish(t){
   if(save()===false)return
   dialog.close()
   const {level,xp,remaining}=growth(state.tasks.filter(x=>x.done).length)
-  toast(!t.done?'已還原待辦 · −10 XP':xp===0?'升級了！小狐達到 Lv. '+level+' · +10 XP':'+10 XP · 再完成 '+remaining+' 項就升級')
+  toast(!t.done?'已還原待辦 · −10 XP':xp===0?'升級了！'+buddies[buddyKey()]+'達到 Lv. '+level+' · +10 XP':'+10 XP · 再完成 '+remaining+' 項就升級')
  }
  catch(e){alert(e.message)}
 }
@@ -516,7 +518,7 @@ function summary(){
  $('#export').onclick=()=>{
   const a=document.createElement('a')
   const {tasks,lists,templates,presets,bundles}=state
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({tasks,lists,templates,presets,bundles},null,2)],{type:'application/json'}))
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({tasks,lists,templates,presets,bundles,buddy:buddyKey()},null,2)],{type:'application/json'}))
   a.download='Daylist-'+local(Date.now()).slice(0,10)+'.json'
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
  }
@@ -612,27 +614,63 @@ installCenter({state,esc,toast,chosen:()=>chosen,desktop,mode:value=>{
  current='all';$('#search').value='';refresh()
 }})
 
-function companion(done){
- const {level,xp,remaining,stage}=growth(done)
- const names=['湖畔小狐','綠巾小狐','星徽小狐','皇冠小狐']
- const face=`<svg class="fox" viewBox="0 0 100 98" aria-hidden="true">
- <ellipse cx="51" cy="89" rx="39" ry="6" fill="#184c48" opacity=".2"/>
- <path fill="#c66229" d="M56 84Q84 93 94 60Q70 51 64 72Z"/>
+function avatar(key,stage){
+ const shapes={
+ fox:` <path fill="#c66229" d="M56 84Q84 93 94 60Q70 51 64 72Z"/>
  <path fill="#fff1d9" d="M94 60Q83 55 77 61L80 66L75 69L87 73Z"/>
  <path fill="#ec893a" d="M26 83Q23 58 46 55Q68 54 68 84Q65 93 47 88Q24 93 26 83"/>
  <ellipse cx="47" cy="78" rx="11" ry="10" fill="#fff4df"/>
  <path fill="#ef8c3a" d="M14 46Q9 33 14 13Q17 7 35 24Q45 21 57 24Q76 6 79 14Q84 31 78 45L84 51Q76 69 46 69Q16 68 8 51Z"/>
  <path fill="#923f2b" d="M18 35L18 19L30 29ZM63 29L75 19L75 35Z"/>
  <path fill="#fff3dd" d="M9 51Q31 39 46 54Q60 39 83 51Q74 69 46 69Q20 69 9 51"/>
- <g fill="#462e26"><ellipse cx="30" cy="44" rx="3" ry="4"/><ellipse cx="62" cy="44" rx="3" ry="4"/><path d="M41 51Q46 48 51 51Q46 60 41 51"/></g>
+`,
+ cat:`<path d="M61 82Q92 87 84 60" fill="none" stroke="#59647f" stroke-width="10" stroke-linecap="round"/>
+ <path fill="#74819b" d="M24 82Q25 55 46 56T69 82Q69 93 46 88Q24 93 24 82"/>
+ <ellipse cx="46" cy="79" rx="11" ry="10" fill="#fff9ef"/>
+ <path fill="#8796b2" d="M13 40L14 14Q16 7 34 23Q46 20 58 23Q77 7 78 14L79 40Q87 69 46 69Q5 69 13 40"/>
+ <path fill="#ffb3aa" d="M18 31L19 18L30 26ZM62 26L73 18L74 31Z"/>
+ <path fill="#fff9ef" d="M14 54Q38 56 46 36Q54 56 78 54Q71 69 46 69Q21 69 14 54"/>
+ <path d="M39 24l1 5m6-6v9m7-8-1 5M5 47l12 2M6 56l11-2M87 47l-12 2M86 56l-11-2" stroke="#4e5972" stroke-width="2.5" stroke-linecap="round"/>`,
+ panda:`<g fill="#343946"><ellipse cx="46" cy="75" rx="26" ry="16"/><circle cx="20" cy="27" r="13"/><circle cx="72" cy="27" r="13"/></g>
+ <ellipse cx="46" cy="78" rx="15" ry="11" fill="#fffdf5"/>
+ <path fill="#fffdf5" stroke="#e1dcd1" d="M11 48Q14 18 46 18Q78 18 81 48Q81 69 46 69Q11 69 11 48"/>
+ <g fill="#343946"><ellipse cx="28" cy="44" rx="10" ry="12" transform="rotate(32 28 44)"/><ellipse cx="64" cy="44" rx="10" ry="12" transform="rotate(-32 64 44)"/></g>`,
+ bunny:`<circle cx="70" cy="77" r="10" fill="#fffdf7"/>
+ <ellipse cx="46" cy="76" rx="23" ry="15" fill="#f3d3cc"/>
+ <ellipse cx="46" cy="80" rx="12" ry="10" fill="#fffbf3"/>
+ <path fill="#fff8ee" stroke="#e8c4bd" d="M20 35Q1 3 16 2Q28 1 35 28Q46 25 57 28Q64 1 76 2Q91 3 72 35Q92 68 46 69Q0 68 20 35Z"/>
+ <path d="M18 10L26 28M74 10L66 28" stroke="#ffa9ac" stroke-width="7" stroke-linecap="round"/>`
+ }
+ return `<svg class="fox" viewBox="0 0 100 98" aria-hidden="true">
+ <ellipse cx="51" cy="89" rx="39" ry="6" fill="#184c48" opacity=".2"/>
+ ${shapes[key]}
+  <g fill="${key==='panda'?'#fff':'#462e26'}"><ellipse cx="30" cy="44" rx="3" ry="4"/><ellipse cx="62" cy="44" rx="3" ry="4"/></g>${key==='panda'?'<g fill="#28212a"><circle cx="30" cy="45" r="2.2"/><circle cx="62" cy="45" r="2.2"/></g>':''}<g><path fill="#462e26" d="M41 51Q46 48 51 51Q46 60 41 51"/></g>
  <path d="M38 56Q42 61 46 56Q50 61 54 56" fill="none" stroke="#693b2d" stroke-width="1.7"/>
  <path stroke="#f89876" stroke-width="4" stroke-linecap="round" d="M22 51h5m38 0h5"/>
  ${stage>=1?'<path fill="#087969" d="M24 63Q47 72 68 63L67 71L78 80L63 81L58 73Q38 76 24 70Z"/>':''}
  ${stage>=2?'<path fill="#ffd35b" d="M46 63l3 5 6 1-5 4 1 6-5-3-6 3 1-6-4-4 6-1Z"/>':''}
  ${stage>=3?'<path fill="#ffce45" stroke="#bd732c" stroke-width="1.3" d="M33 24L29 9L40 15L46 3L52 15L63 9L59 24Z"/>':''}</svg>`
+}
+function companion(done){
+ const {level,xp,remaining,stage}=growth(done)
+ const key=buddyKey()
+ const names=['湖畔','綠巾','星徽','皇冠'].map(title=>title+buddies[key])
+ const face=avatar(key,stage)
  $('#buddy').innerHTML=face+`<span class="xp"><b>Lv. ${level}　${names[stage]}</b><span class="xpTrack"><span style="width:${xp/30*100}%"></span></span>${xp} / 30 XP</span>`
- $('#buddy').onclick=()=>modal('角色成長',`<div class="portrait">${face}<strong>Lv. ${level} · ${names[stage]}</strong>已完成 ${done} 項　累積 ${done*10} XP</div>
+ $('#buddy').onclick=()=>{
+  const choices=Object.entries(buddies).map(([id,name])=>`<button type="button" data-buddy="${id}" aria-pressed="${id===key}">${avatar(id,stage)}${name}</button>`).join('')
+  modal('角色成長',`<div class="portrait">${face}<strong>Lv. ${level} · ${names[stage]}</strong>已完成 ${done} 項　累積 ${done*10} XP</div>
  <p>再完成 ${remaining} 項就升到 Lv. ${level+1}${stage<3?'，解鎖「'+names[stage+1]+'」':''}。</p>
+ <h3>選擇夥伴</h3><div class="buddies">${choices}</div><p>點選即可切換，等級、經驗值與配件都會保留。</p>
  <div class="milestones">${names.map((name,i)=>`<span class="${i<=stage?'earned':''}">Lv. ${i+1}　${name}　${i<=stage?'✓':'完成 '+i*3+' 項'}</span>`).join('')}</div>
  <p>每項已完成待辦算 10 XP，每 30 XP 升一級。達到皇冠後仍可繼續升級。所有清單共用進度，包含舊紀錄與匯入的已完成項目。還原或刪除已完成待辦會扣回經驗值。</p>`)
+  $('#fields').onclick=e=>{
+   const next=e.target.closest('[data-buddy]')?.dataset.buddy
+   if(!Object.hasOwn(buddies,next)||key===next)return
+   state.buddy=next
+   if(save()===false)return
+   dialog.close()
+   toast('已切換為'+buddies[next]+' · Lv. '+level)
+  }
+ }
 }

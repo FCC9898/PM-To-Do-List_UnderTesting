@@ -37,11 +37,23 @@ try{
  }
  await p.click('#buddy')
  await p.waitForSelector('.milestones')
+ if(process.env.PREVIEW)await p.locator('.buddies').screenshot({path:'/private/tmp/buddies-small.png'})
+ for(const [id,name] of Object.entries({cat:'小貓',panda:'熊貓',fox:'小狐',bunny:'小兔'})){
+  await p.click('[data-buddy="'+id+'"]')
+  await p.reload()
+  await p.waitForSelector('#buddy .fox')
+  assert.ok((await p.innerText('#buddy')).includes('皇冠'+name))
+  await p.click('#buddy')
+  assert.equal(await p.getAttribute('[aria-pressed=true]','data-buddy'),id)
+ }
  await p.click('#close')
  await p.setViewportSize({width:1140,height:800})
  await p.click('[data-view="done"]')
  await p.locator('.tick').first().click()
  assert.match(await p.innerText('#buddy'),/20 \/ 30 XP/)
+ await p.click('#buddy')
+ assert.match(await p.innerText('.portrait'),/星徽小兔/)
+ if(process.env.PREVIEW)await p.locator('dialog[open]').screenshot({path:'/private/tmp/buddies.png'})
  console.log(engine.name(),'growth passed')
  }finally{await browser.close()}
  }

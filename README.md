@@ -1,5 +1,9 @@
 # 日序 Daylist
 
+## 1.9 選擇夥伴
+
+點首頁角色即可選用小狐、小貓、熊貓或小兔。四種角色從第一級就能自由切換，共用經驗值和配件。選擇會保存在本機，也會隨 JSON 備份還原。首次使用預設為小狐。
+
 ## 1.8 湖畔小狐
 
 Windows 桌面版和網頁版首頁可點小狐查看成長。所有清單的已完成待辦每項 10 XP，每 3 項升一級。綠巾、星徽、皇冠分別於第 3、6、9 項解鎖，之後等級繼續增加。已完成的舊資料及匯入資料都納入計算。取消完成或刪除完成紀錄會降低進度。子任務不另計分。執行 `node tests/growth-ui.js` 驗證 Chromium 和 WebKit。
@@ -24,7 +28,7 @@ Windows 桌面版和網頁版首頁可點小狐查看成長。所有清單的已
 2. 支援七個欄位 Project、Action Item、Owner、Deadline、Priority、Status、Next Step。Action Item 必填，日期格式使用 YYYY-MM-DD 或 YYYY-MM-DD HH:mm，單純日期採當地 17:00。Excel 使用第一張工作表。標為已完成的項目預設跳過。
 3. 同名同專案或有對應郵件、會議識別碼的項目預設不勾選。已完成任務不重開。明確選更新時，會沿用舊 ID、追蹤紀錄及子任務。若套用提醒，原有三階段會依匯入期限重設。
 4. Windows 和 Flutter 預設關閉日序的外部 AI 與語音連線。Flutter 公司模式也停用伺服器同步。PWA 如已啟用推播，需先連線取消推播才可開啟公司模式。此模式不會清除先前已傳送的資料，請按公司規範管理匯入與備份。
-5. Git 標籤 v1.8.0。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
+5. Git 標籤 v1.9.0。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
 
 ## 1.5 工程版本
 

@@ -93,7 +93,7 @@ export function readBackup(raw){
   check(!t.steps||(Array.isArray(t.steps)&&t.steps.every(s=>string(s.name,160))))
   check(!t.history||(Array.isArray(t.history)&&t.history.every(h=>date(h.at)&&string(h.note))))
  }
- return {lists,tasks,bundles,templates,presets}
+ return {lists,tasks,bundles,templates,presets,...(typeof raw.buddy==='string'?{buddy:raw.buddy}:{})}
 }
 
 export function growth(done){
