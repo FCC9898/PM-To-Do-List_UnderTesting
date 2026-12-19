@@ -1,5 +1,9 @@
 # 日序 Daylist
 
+## 1.10.1 Windows 簽章
+
+以 [簽章發行流程](docs/windows-signing.md) 建置，選擇 dev、company 或 commercial。驗證通過的檔案放在 releases 下的獨立版本目錄。自簽版只供測試，未取得公司或公開發行信任。
+
 ## 1.10 夥伴小屋
 
 點首頁角色查看六位夥伴、裝備、每日任務與徽章。完成 12、24 項時自動進化為森翼、星耀，亦可手動選回已解鎖型態。裝備可單件穿戴或恢復等級自動搭配。三項每日任務按裝置當地日期重設，累積獎勵依保留的完成紀錄計算。沒有完成日期的舊任務只計入總數。取消完成或刪除紀錄可能使獎勵重新鎖定。角色、進化與穿戴偏好隨 JSON 備份保存。
@@ -32,7 +36,7 @@ Windows 桌面版和網頁版首頁可點小狐查看成長。所有清單的已
 2. 支援七個欄位 Project、Action Item、Owner、Deadline、Priority、Status、Next Step。Action Item 必填，日期格式使用 YYYY-MM-DD 或 YYYY-MM-DD HH:mm，單純日期採當地 17:00。Excel 使用第一張工作表。標為已完成的項目預設跳過。
 3. 同名同專案或有對應郵件、會議識別碼的項目預設不勾選。已完成任務不重開。明確選更新時，會沿用舊 ID、追蹤紀錄及子任務。若套用提醒，原有三階段會依匯入期限重設。
 4. Windows 和 Flutter 預設關閉日序的外部 AI 與語音連線。Flutter 公司模式也停用伺服器同步。PWA 如已啟用推播，需先連線取消推播才可開啟公司模式。此模式不會清除先前已傳送的資料，請按公司規範管理匯入與備份。
-5. Git 標籤 v1.10.0。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
+5. Git 標籤 v1.10.1。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
 
 ## 1.5 工程版本
 
@@ -57,7 +61,7 @@ Windows 與網頁版共用 [工作流程說明](Windows.txt)。既有清單與�
 
 ## Windows 離線桌面版
 
-解壓 Daylist-Windows-x64.zip，保留整個 Daylist 資料夾，雙擊 Daylist.exe 即可開啟，無須安裝 Node.js。詳見 Windows.txt。桌面版和網頁版使用獨立的本機資料，沒有自動轉移。桌面版未簽章。只有網頁版使用下方的伺服器與 Web Push。
+解壓 Daylist-Windows-x64.zip，保留整個 Daylist 資料夾，雙擊 Daylist.exe 即可開啟，無須安裝 Node.js。詳見 Windows.txt。桌面版和網頁版使用獨立的本機資料，沒有自動轉移。以下分步建置的桌面版沒有簽章。只有網頁版使用下方的伺服器與 Web Push。
 
 從原始碼封裝時請執行 `npm install --prefix desktop`，下載 [Electron 45.8.2 Windows x64](https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip)，在專案根目錄執行 `python3 desktop/build.py electron-v45.8.2-win32-x64.zip`。建置腳本會確認執行環境壓縮檔的 SHA-256、加入圖示與版本資訊，再輸出 Windows ZIP。安裝 NSIS 3 後執行 `python3 desktop/setup.py` 產生單檔安裝程式，再執行 `python3 tests/setup.py` 驗證 CRC 和所有檔案內容。設定 ELECTRON_PATH 與 TEST_UPGRADE=1 後執行 `node tests/electron-office.js` 可使用 Git v1.6.0 的儲存模組驗證升級。
 

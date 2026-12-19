@@ -2,9 +2,17 @@
 import hashlib,struct,zlib,zipfile
 from pathlib import Path
 data=Path('Daylist-Setup.exe').read_bytes()
-assert zlib.crc32(data[512:-4])==struct.unpack_from('<I',data,len(data)-4)[0]
+if not __debug__: raise RuntimeError('Payload checks require assertions')
 offset=data.index(b'NullsoftInst')-8
-assert struct.unpack_from('<I',data,offset+24)[0]==len(data)-offset
+end=offset+struct.unpack_from('<I',data,offset+24)[0]
+if end!=len(data):
+    # Authenticode appends an aligned WIN_CERTIFICATE after the NSIS archive.
+    optional=struct.unpack_from('<I',data,60)[0]+24
+    directory=optional+(112 if struct.unpack_from('<H',data,optional)[0]==523 else 96)
+    start,length=struct.unpack_from('<II',data,directory+32)
+    assert start==(end+7)//8*8 and start+length==len(data) and length>0
+    data=data[:end]
+assert zlib.crc32(data[512:-4])==struct.unpack_from('<I',data,len(data)-4)[0]
 offset+=28
 hashes=set()
 while offset<len(data)-4:

@@ -1,6 +1,6 @@
 {
  "name": "daylist",
- "version": "1.10.0",
+ "version": "1.10.1",
  "private": true,
  "type": "module",
  "engines": {
@@ -8,6 +8,7 @@
  },
  "scripts": {
   "start": "node server.js",
+  "release:windows": "python desktop/release.py",
   "test": "node --test tests/*.test.js",
   "build:office": "node office/build.js",
   "e2e": "node tests/browser.js && node tests/flows.js && node tests/office-ui.js"

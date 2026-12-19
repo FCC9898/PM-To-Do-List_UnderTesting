@@ -24,7 +24,7 @@ function snapshot(dir){
  if(!hasDB&&!hasJSON)return
  const root=path.join(dir,'upgrade-backups')
  fs.mkdirSync(root,{recursive:true})
- const dest=fs.mkdtempSync(path.join(root,'before-1.10.0-'))
+ const dest=fs.mkdtempSync(path.join(root,'before-1.10.1-'))
  if(hasDB){
   if(!fs.statSync(sql).size)throw Error('資料庫為空檔')
   const db=new DatabaseSync(sql,{readOnly:true})

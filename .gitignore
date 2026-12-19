@@ -16,3 +16,9 @@ data/
 *.bundle
 /Daylist-Setup.exe
 /Daylist-Setup-*.exe
+/releases/
+*.key
+*.pvk
+*.p8
+*.p7b
+__pycache__/
