@@ -15,21 +15,24 @@ from setup import package
 def run(*cmd, **kwargs):
     return subprocess.run(cmd, check=True, **kwargs)
 
-def development(directory, temp):
-    key = temp/'ephemeral.key'
-    cert = directory/'Daylist-TEST-ONLY.crt'
-    run('openssl','req','-new','-x509','-newkey','rsa:3072','-nodes','-sha256',
-        '-days','30','-subj','/CN=Daylist Development TEST ONLY',
-        '-addext','basicConstraints=critical,CA:FALSE',
-        '-addext','keyUsage=critical,digitalSignature','-addext','extendedKeyUsage=codeSigning',
-        '-keyout',key,'-out',cert)
+def development(directory, offline=False):
+    import dev_identity as identity
+    identity.check()
+    key=identity.KEY
+    cert=directory/'Daylist-TEST-ONLY.crt'
+    cert.write_bytes(identity.CERT.read_bytes())
+    tsa=os.getenv('DAYLIST_TIMESTAMP_URL','http://timestamp.digicert.com')
+    if not offline and not re.fullmatch(r'https?://[^\s]+',tsa):
+        raise ValueError('Invalid timestamp URL')
     der = run('openssl','x509','-in',cert,'-outform','DER',stdout=subprocess.PIPE).stdout
     fingerprint = hashlib.sha256(der).hexdigest()
     def verify(path):
         run('osslsigncode','verify','-CAfile',cert,'-require-leaf-hash','sha256:'+fingerprint,'-in',path)
     def sign(path):
         signed = path.parent/('signed-'+path.name)
-        run('osslsigncode','sign','-h','sha256','-certs',cert,'-key',key,'-in',path,'-out',signed)
+        run('osslsigncode','sign','-h','sha256','-certs',cert,'-key',key,
+            '-readpass','-',*([] if offline else ['-ts',tsa]),'-in',path,'-out',signed,
+            input=identity.password()+b'\n',timeout=120)
         verify(signed)
         signed.replace(path)
     return sign,verify,fingerprint
@@ -58,17 +61,19 @@ def windows(mode):
     return sign,verify,thumb
 
 def release(args):
+    if args.offline and args.mode!='dev':
+        raise ValueError('Offline signing is limited to development')
     version=json.loads(Path('desktop/package.json').read_text())['version']
     base=Path('releases').resolve()
     base.mkdir(exist_ok=True)
-    target=base/f'{version}-{args.mode}'
+    target=base/(f'{version}-{args.mode}'+('-offline' if args.offline else ''))
     if target.exists():
         raise FileExistsError(f'Archive the previous build first: {target}')
     with tempfile.TemporaryDirectory(dir=base) as stage, tempfile.TemporaryDirectory() as tmp:
         temp=Path(tmp)
         out=Path(stage)/'artifacts'
         out.mkdir()
-        sign,verify,identity=development(out,temp) if args.mode=='dev' else windows(args.mode)
+        sign,verify,identity=development(out,args.offline) if args.mode=='dev' else windows(args.mode)
         archive=out/'Daylist-Windows-x64.zip'
         installer=out/'Daylist-Setup.exe'
         build(args.runtime,archive,sign)
@@ -79,7 +84,7 @@ def release(args):
         sign(installer)
         run(sys.executable,Path('tests/setup.py').resolve(),cwd=out)
         (out/'release.json').write_text(json.dumps(dict(version=version,mode=args.mode,
-            certificateFingerprint=identity,timestamped=args.mode!='dev'),indent=2))
+            certificateFingerprint=identity,timestamped=not args.offline),indent=2))
         lines=[hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.name for f in sorted(out.iterdir())]
         (out/'SHA256SUMS.txt').write_text('\n'.join(lines)+'\n',encoding='ascii')
         out.rename(target)
@@ -89,4 +94,5 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('mode',choices=('dev','company','commercial'))
     parser.add_argument('runtime',type=Path)
+    parser.add_argument('--offline',action='store_true',help='Explicitly omit timestamp for local dev builds only')
     release(parser.parse_args())

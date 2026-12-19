@@ -5,6 +5,9 @@ import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'desktop'))
 import release
+import dev_identity
+import io
+from types import SimpleNamespace
 
 class Signing(unittest.TestCase):
     def test_missing_settings_stop_release(self):
@@ -26,6 +29,24 @@ class Signing(unittest.TestCase):
                 run.side_effect=RuntimeError('timestamp failure')
                 with self.assertRaises(RuntimeError):
                     sign(path)
+
+    def test_warning_and_expiry(self):
+        for expired,soon in [(False,False),(False,True),(True,True)]:
+            def result(cmd, **kwargs):
+                return SimpleNamespace(returncode=int('-checkend' in cmd and
+                    (expired if cmd[-1]=='0' else soon)))
+            with patch.object(dev_identity.subprocess,'run',side_effect=result),patch('sys.stderr',new_callable=io.StringIO) as err:
+                if expired:
+                    with self.assertRaises(RuntimeError):
+                        dev_identity.check()
+                else:
+                    dev_identity.check()
+                    self.assertEqual('90' in err.getvalue(),soon)
+
+    def test_formal_signing_cannot_disable_timestamp(self):
+        for mode in ['company','commercial']:
+            with self.assertRaises(ValueError):
+                release.release(SimpleNamespace(mode=mode,offline=True))
 
 if __name__=='__main__':
     unittest.main()

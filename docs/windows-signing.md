@@ -4,11 +4,14 @@
 
 ## 開發用自簽
 
-另備 OpenSSL 3 以上與 osslsigncode。每次發行建立一張獨立、有效期 30 天的測試憑證，不連線取得時間戳，不安裝到信任存放區。私鑰只放在建置程序的暫存目錄，正常退出時清除。輸出包含公開憑證，驗證僅代表這次產物符合該測試憑證。公司部署和公開發行應使用正式模式。
+開發簽署主機使用 macOS、OpenSSL 3 以上與 osslsigncode 2.16。首次設定才執行 `python3 desktop/dev_identity.py init`，已有身分時拒絕覆寫。自 1.10.2 起沿用同一張 10 年測試憑證。加密私鑰和公開憑證存放於 `~/Library/Application Support/DaylistSigning`，密碼在登入鑰匙圈的 Daylist.Windows.DevSigning 項目。只將公開憑證放進發行資料夾，不自動安裝信任。換機前須妥善備份加密私鑰及其對應的鑰匙圈項目，單靠 Git 或公開憑證無法復原。
 
 ```sh
+python3 desktop/dev_identity.py
 python3 desktop/release.py dev electron-v45.8.2-win32-x64.zip
 ```
+
+第一行列出有效日期及 SHA-256 指紋。執行檢查或建置時，剩餘 90 天內會在終端顯示警告，過期則停止。此提醒只在開發端顯示。每次建置使用 DigiCert RFC 3161 服務為主程式與安裝檔加蓋時間戳。可用 DAYLIST_TIMESTAMP_URL 指定其他服務。時間戳失敗會停止，僅離線測試可明確加上 `--offline`，輸出另存 dev-offline。正式模式拒絕此選項。自簽驗證僅代表產物符合指定的開發憑證，公司部署和公開發行仍應使用正式模式。
 
 ## 公司與商業簽章
 
