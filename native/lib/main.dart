@@ -4,14 +4,18 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 import 'package:speech_to_text/speech_to_text.dart';
 
 import 'planner.dart';
+import 'importer.dart';
+
 import 'remote.dart';
 import 'platform.dart';
 part 'editor.dart';
+part 'import_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -74,6 +78,47 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Desktop? desktop;
   String view = '全部待辦', query = '';
   bool listening = false, ready = false;
+  late bool company = db.get('company') != '0';
+  bool busyImport = false;
+  bool shortcut(KeyEvent event) {
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.keyV &&
+        HardwareKeyboard.instance.isControlPressed &&
+        HardwareKeyboard.instance.isShiftPressed &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      importTasks(clipboard: true);
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> importTasks({bool clipboard = false}) async {
+    if (busyImport) return;
+    busyImport = true;
+    try {
+      final result = await Navigator.push<List<RowData>>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ImportPage(data, company, clipboard: clipboard),
+        ),
+      );
+      if (result != null && mounted) {
+        final next = {...data, 'tasks': result};
+        db.save(next);
+        data = next;
+        view = '全部待辦';
+        query = '';
+        setState(() {});
+        sync();
+        info('已完成批次匯入');
+      }
+    } catch (e) {
+      info('無法匯入：$e');
+    } finally {
+      busyImport = false;
+    }
+  }
+
   late bool enabled = db.get('alerts') == '1', audio = db.get('sound') != '0';
   final pages = {
     '全部待辦': Icons.inbox_outlined,
@@ -87,6 +132,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    HardwareKeyboard.instance.addHandler(shortcut);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (Platform.isWindows || Platform.isIOS) setup();
     });
@@ -94,6 +140,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(shortcut);
     WidgetsBinding.instance.removeObserver(this);
     text.dispose();
     focus.dispose();
@@ -241,6 +288,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 
   Future<void> remote(bool ai) async {
+    if (company) return info('公司模式已停用外部 AI 與同步');
     final kind = ai ? 'model' : 'sync';
     final url = TextEditingController(text: db.get('$kind-url') ?? '');
     final name = TextEditingController(text: db.get('$kind-name') ?? '');
@@ -450,6 +498,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 
   Future<void> listen() async {
+    if (company) return info('公司模式已停用語音服務');
     if (listening) {
       await speech.stop();
       setState(() => listening = false);
@@ -542,6 +591,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             child: ListView(
               shrinkWrap: true,
               children: [
+                SwitchListTile(
+                  title: const Text('公司模式'),
+                  subtitle: const Text('停用外部 AI、語音與伺服器同步，保留離線通知。'),
+                  value: company,
+                  onChanged: (v) {
+                    if (v && listening) speech.cancel();
+                    db.put('company', v ? '1' : '0');
+                    setState(() => company = v);
+                    rebuild(() {});
+                  },
+                ),
                 SwitchListTile(
                   title: const Text('本機通知'),
                   value: enabled,
@@ -731,9 +791,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         .where(
           (t) =>
               matches(t, view) &&
-              '${t['name']} ${t['owner'] ?? ''}'.toLowerCase().contains(
-                query.toLowerCase(),
-              ),
+              '${t['name']} ${t['owner'] ?? ''} ${t['project'] ?? ''} ${t['nextStep'] ?? ''}'
+                  .toLowerCase()
+                  .contains(query.toLowerCase()),
         )
         .toList();
     int score(RowData t) =>
@@ -766,6 +826,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             ),
           ),
           const SizedBox(height: 18),
+          ListTile(
+            leading: const Icon(Icons.file_download_outlined),
+            title: const Text('Copilot 匯入'),
+            onTap: () {
+              if (!wide) Navigator.pop(context);
+              importTasks();
+            },
+          ),
           for (final e in pages.entries) nav(e.key, e.value, e.key),
           const Divider(),
           ListTile(
@@ -781,16 +849,18 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             title: const Text('本週報告'),
             onTap: report,
           ),
-          ListTile(
-            leading: const Icon(Icons.cloud_sync_outlined),
-            title: const Text('跨裝置同步'),
-            onTap: () => remote(false),
-          ),
-          ListTile(
-            leading: const Icon(Icons.auto_awesome_outlined),
-            title: const Text('AI 待辦草稿'),
-            onTap: () => remote(true),
-          ),
+          if (!company)
+            ListTile(
+              leading: const Icon(Icons.cloud_sync_outlined),
+              title: const Text('跨裝置同步'),
+              onTap: () => remote(false),
+            ),
+          if (!company)
+            ListTile(
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: const Text('AI 待辦草稿'),
+              onTap: () => remote(true),
+            ),
           ListTile(
             leading: const Icon(Icons.settings_outlined),
             title: const Text('通知與備份'),
@@ -1008,9 +1078,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         sliver: SliverList.builder(
                           itemCount: shown.length,
                           itemBuilder: (c, i) {
-                            final t = shown[i], end = due(shown[i]);
+                            final t = shown[i],
+                                end = shown[i]['deadline'] ?? due(shown[i]);
                             final tags = [
                               if (t['high'] == true) '★ 重要',
+                              if (t['project']?.isNotEmpty == true)
+                                t['project'],
                               if (t['owner']?.isNotEmpty == true) t['owner'],
                               if (t['waiting'] == true) '等待回覆',
                               if (end != null) stamp(end),

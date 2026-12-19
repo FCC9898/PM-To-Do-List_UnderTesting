@@ -102,7 +102,11 @@ class _EditorState extends State<Editor> {
       if (key == 'nag') t['ack'] = false;
     }),
   );
+  late String deadline = t['deadline'] == null ? '' : stamp(t['deadline']);
   void submit() {
+    final end = deadlineMs(deadline);
+    if (end == -1) return error('請確認交付期限格式');
+    t['deadline'] = end;
     if ((t['name'] as String).trim().isEmpty) return error('請輸入待辦名稱');
     if (t['waiting'] == true && (t['owner'] ?? '').trim().isEmpty) {
       return error('請指定負責人');
@@ -162,6 +166,32 @@ class _EditorState extends State<Editor> {
                   ),
               ],
               onChanged: (v) => t['list'] = v,
+            ),
+            ExpansionTile(
+              title: const Text('專案與下一步'),
+              initiallyExpanded: t['source'] != null,
+              children: [
+                for (final key in ['project', 'status', 'nextStep'])
+                  TextFormField(
+                    initialValue: t[key],
+                    maxLength: key == 'project'
+                        ? 120
+                        : key == 'status'
+                        ? 80
+                        : 1000,
+                    decoration: InputDecoration(
+                      labelText: labels[keys.indexOf(key)],
+                    ),
+                    onChanged: (v) => t[key] = v,
+                  ),
+                TextFormField(
+                  initialValue: deadline,
+                  decoration: const InputDecoration(
+                    labelText: '期限 YYYY-MM-DD HH:mm',
+                  ),
+                  onChanged: (v) => deadline = v,
+                ),
+              ],
             ),
             toggle('high', '重要事項'),
             TextFormField(

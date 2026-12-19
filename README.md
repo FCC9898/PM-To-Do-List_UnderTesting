@@ -1,10 +1,28 @@
 # 日序 Daylist
 
+## 1.6 Copilot 匯入中心
+
+[Windows 操作與升級說明](Windows.txt) ｜ [Excel 範例](Daylist-Example.xlsx) ｜ [原生預覽版](native/README.md)
+
+| 功能 | Windows EXE、PWA | Flutter 預覽版 |
+| --- | --- | --- |
+| 提示詞、表格預覽、選取與確認更新 | 支援 | 支援 |
+| Excel 匯入及匯出、CSV / TSV 匯入 | 支援 | 支援 |
+| 直接讀取 MSG、EML、ICS | 支援 | 請先轉成表格 |
+| 公司模式 | Windows 預設開啟，PWA 可選 | 預設開啟 |
+| 本機通知 | Windows 可用，PWA 需要伺服器 | 需實機驗證 |
+
+1. 在日序複製提示詞，到公司允許的 Outlook Copilot 取得表格。切回日序後按 Ctrl + Shift + V，或在匯入中心手動貼上。這個快捷鍵只在日序前景生效。日序不會自動掃描信箱，也不會自動把內容貼給 Copilot。
+2. 支援七個欄位 Project、Action Item、Owner、Deadline、Priority、Status、Next Step。Action Item 必填，日期格式使用 YYYY-MM-DD 或 YYYY-MM-DD HH:mm，單純日期採當地 17:00。Excel 使用第一張工作表。標為已完成的項目預設跳過。
+3. 同名同專案或有對應郵件、會議識別碼的項目預設不勾選。已完成任務不重開。明確選更新時，會沿用舊 ID、追蹤紀錄及子任務。若套用提醒，原有三階段會依匯入期限重設。
+4. Windows 和 Flutter 預設關閉日序的外部 AI 與語音連線。Flutter 公司模式也停用伺服器同步。PWA 如已啟用推播，需先連線取消推播才可開啟公司模式。此模式不會清除先前已傳送的資料，請按公司規範管理匯入與備份。
+5. Git 標籤 v1.6.0。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
+
 ## 1.5 工程版本
 
 - [Windows 過渡版](Windows.txt) 保留既有功能，增加 SQLite、自動遷移、每日快照、到期喚醒、快捷鍵、置頂小視窗和閒置時釋放介面。已封裝的 ZIP 為此版本。
 - [Flutter 原生預覽版](native/README.md) 提供 Windows 與 iOS 共用的待辦、語音、SQLite、原生通知、選用的私有同步和 AI 草稿。Flutter 專案與原版的資料透過 JSON 交換。建置流程在 .github/workflows/native.yml。
-- 本機 Git 主分支為 main。v1.4.0 保留原版，v1.5.0-preview.1 是本次開發快照。使用 git log --oneline --decorate 查看變更。資料庫、個人設定、相依套件及編譯檔不入庫。Git 歷史無法還原待辦，請另存 JSON。
+- 本機 Git 主分支為 main。v1.4.0 保留原版，v1.5.0-preview.1 是先前的預覽快照。使用 git log --oneline --decorate 查看變更。資料庫、個人設定、相依套件及編譯檔不入庫。Git 歷史無法還原待辦，請另存 JSON。
 - 自架同步只供 Flutter 預覽版手動操作。不會自動傳輸既有待辦。
 
 ## 既有網頁版

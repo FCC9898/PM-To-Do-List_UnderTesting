@@ -16,7 +16,10 @@ List<int?> times(RowData t) =>
 int? due(RowData t) => times(t).nonNulls.lastOrNull;
 bool late(RowData t, int at) =>
     t['done'] != true &&
-    [due(t), t['follow'] as int?].nonNulls.any((x) => x <= at);
+    [
+      t['deadline'] as int? ?? due(t),
+      t['follow'] as int?,
+    ].nonNulls.any((x) => x <= at);
 RowData defaults() => {
   'tasks': [],
   'lists': [
@@ -89,12 +92,30 @@ RowData readBackup(String raw) {
       require(x > last && x < 253402300800000);
       last = x;
     }
-    for (final key in ['later', 'follow', 'completed', 'created', 'since']) {
+    for (final key in [
+      'later',
+      'follow',
+      'completed',
+      'created',
+      'since',
+      'deadline',
+    ]) {
       if (t[key] != null) {
         require(t[key] is int && t[key] > 0 && t[key] < 253402300800000);
       }
     }
-    for (final key in ['owner', 'cycle', 'origin']) {
+    for (final key in [
+      'owner',
+      'cycle',
+      'origin',
+      'source',
+      'sender',
+      'sourceId',
+      'project',
+      'nextStep',
+      'priority',
+      'status',
+    ]) {
       require(t[key] == null || t[key] is String);
     }
     require(
@@ -215,6 +236,10 @@ void complete(RowData data, RowData t, int at) {
     final child = copy(t)
       ..addAll({
         'origin': t['id'],
+        'sourceId': null,
+        'deadline': t['deadline'] == null
+            ? null
+            : date.millisecondsSinceEpoch + (t['deadline'] - base),
         'id': uid(),
         'anchor': anchor,
         'created': at,
