@@ -1,0 +1,16 @@
+node_modules/
+data/
+.DS_Store
+*.log
+.env
+*.zip
+*.sha256
+*.sqlite*
+*.db
+*.p12
+*.mobileprovision
+*.pfx
+*.pem
+.env.*
+._*
+*.bundle

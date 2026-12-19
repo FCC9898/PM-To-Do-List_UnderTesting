@@ -1,0 +1,22 @@
+services:
+  daylist:
+    build: .
+    restart: unless-stopped
+    environment:
+      VAPID_SUBJECT: mailto:${EMAIL:?Set EMAIL}
+    volumes:
+      - reminders:/app/data
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+volumes:
+  reminders:
+  certificates:

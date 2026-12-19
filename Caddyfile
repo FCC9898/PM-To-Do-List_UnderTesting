@@ -1,0 +1,3 @@
+{$DOMAIN} {
+  reverse_proxy daylist:3000
+}
