@@ -1,5 +1,5 @@
 import {installCenter} from './center.js'
-import {growth,readBackup,alerts,schedule,cycles,due,overdue,rank,daysWaiting,toggle,quickParse} from './workflow.js'
+import {journey,growth,readBackup,alerts,schedule,cycles,due,overdue,rank,daysWaiting,toggle,quickParse} from './workflow.js'
 import icons from './icons.js'
 const $=s=>document.querySelector(s)
 const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[n]}</svg>`
@@ -11,7 +11,7 @@ const colors=['#47a18b','#ec9a5d','#8290ce','#d97c91','#d3b043']
 const views={all:['inbox','全部待辦'],today:['sun','今天'],late:['alarm-clock','已逾期'],waiting:['clock','等待回覆'],high:['star','重要事項'],future:['calendar-days','即將到來'],done:['circle-check','已完成']}
 const desktop=window.daylistDesktop
 const initial=desktop?.load()
-const buddies={fox:'小狐',cat:'小貓',panda:'熊貓',bunny:'小兔'}
+const buddies={fox:'小狐',cat:'小貓',panda:'熊貓',bunny:'小兔',bear:'小熊',owl:'小鴞'}
 const buddyKey=()=>Object.hasOwn(buddies,state.buddy)?state.buddy:'fox'
 const state=(desktop?initial.data:JSON.parse(localStorage.getItem('daylist')))||{tasks:[],lists:['個人','工作','生活'].map((name,i)=>({name,id:uid(),color:colors[i]})),templates:['喝水','運動','買日用品'],enabled:false}
 if(desktop){
@@ -211,7 +211,7 @@ document.addEventListener('click',e=>{
  }
 })
 function help(){
- if(desktop)return modal('日序 1.9 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
+ if(desktop)return modal('日序 1.10 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
  <p>提醒保存在這台電腦，不需連網。關閉或最小化視窗後，日序會留在右下角系統匣。按日序圖示即可開啟，按右鍵可完全結束。</p>
  <p>在鈴鐺設定中可測試通知、調整音效和登入時自動啟動。睡眠或關機期間無法準時通知，恢復執行後會補發未滿一小時的提醒。</p>
  <p>常用項目旁的鉛筆可以修改範本。點擊範本就會以所選分類和提醒時間加入待辦。</p>`)
@@ -435,11 +435,15 @@ function edit(t,fresh=false){
 function finish(t){
  if(!t.done&&t.steps?.some(s=>!s.done)&&!confirm('還有未完成的子任務，確定完成整項待辦？'))return
  try{
+  const before=journey(state.tasks)
   toggle(state.tasks,t,Date.now(),uid())
   if(save()===false)return
   dialog.close()
   const {level,xp,remaining}=growth(state.tasks.filter(x=>x.done).length)
-  toast(!t.done?'已還原待辦 · −10 XP':xp===0?'升級了！'+buddies[buddyKey()]+'達到 Lv. '+level+' · +10 XP':'+10 XP · 再完成 '+remaining+' 項就升級')
+  const after=journey(state.tasks)
+  const reward=after.gear.filter((item,i)=>item[2]&&!before.gear[i][2]).map(item=>item[1])
+  if(after.form>before.form)reward.push(after.form===1?'森翼':'星耀')
+  toast((!t.done?'已還原待辦 · −10 XP':xp===0?'升級了！'+buddies[buddyKey()]+'達到 Lv. '+level+' · +10 XP':'+10 XP · 再完成 '+remaining+' 項就升級')+(reward.length?' · 解鎖'+reward.join('、'):''))
  }
  catch(e){alert(e.message)}
 }
@@ -518,7 +522,7 @@ function summary(){
  $('#export').onclick=()=>{
   const a=document.createElement('a')
   const {tasks,lists,templates,presets,bundles}=state
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({tasks,lists,templates,presets,bundles,buddy:buddyKey()},null,2)],{type:'application/json'}))
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({tasks,lists,templates,presets,bundles,buddy:buddyKey(),outfit:state.outfit,form:state.form},null,2)],{type:'application/json'}))
   a.download='Daylist-'+local(Date.now()).slice(0,10)+'.json'
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
  }
@@ -552,7 +556,10 @@ function showAlarm(id){
 desktop?.onReminder?.(showAlarm)
 navigator.serviceWorker?.addEventListener('message',e=>showAlarm(e.data?.task))
 if(desktop&&!initial.data)save()
-setInterval(render,60000)
+setInterval(()=>{
+ render()
+ if(dialog.open&&document.querySelector('[data-pet-tab="每日"][aria-pressed=true]'))$('#buddy').showPet('每日')
+},60000)
 refresh()
 const fromReminder=location.hash.slice(1)
 if(fromReminder)showAlarm(fromReminder)
@@ -614,8 +621,18 @@ installCenter({state,esc,toast,chosen:()=>chosen,desktop,mode:value=>{
  current='all';$('#search').value='';refresh()
 }})
 
-function avatar(key,stage){
+function avatar(key,stage,gear=null,form=0){
+ const wears=(id,min)=>gear?gear.includes(id):stage>=min
  const shapes={
+ bear:`<g fill="#a5613e"><circle cx="19" cy="25" r="14"/><circle cx="73" cy="25" r="14"/><rect x="21" y="55" width="50" height="36" rx="17"/></g>
+ <g fill="#f6bb88"><circle cx="19" cy="25" r="8"/><circle cx="73" cy="25" r="8"/><ellipse cx="46" cy="78" rx="13" ry="11"/></g>
+ <rect x="11" y="20" width="70" height="49" rx="24" fill="#cd8550"/><ellipse cx="46" cy="55" rx="14" ry="11" fill="#ffdfb0"/>`,
+ owl:`<path fill="#53588e" d="M11 84Q13 52 46 45T81 84L66 80Q46 98 26 80Z"/>
+ <ellipse cx="46" cy="72" rx="21" ry="17" fill="#fff0cb"/>
+ <path d="M34 74l4 3 4-3m8 0 4 3 4-3m-16 6 4 3 4-3" fill="none" stroke="#cf9751" stroke-width="3"/>
+ <path fill="#7975ae" d="M11 14L31 23Q46 17 61 23L81 14L77 34Q88 69 46 68Q4 69 15 34Z"/>
+ <g fill="#fff4d5"><circle cx="30" cy="44" r="17"/><circle cx="62" cy="44" r="17"/></g>
+ <path fill="#ffb039" d="M38 50L46 60L54 50L46 46Z"/>`,
  fox:` <path fill="#c66229" d="M56 84Q84 93 94 60Q70 51 64 72Z"/>
  <path fill="#fff1d9" d="M94 60Q83 55 77 61L80 66L75 69L87 73Z"/>
  <path fill="#ec893a" d="M26 83Q23 58 46 55Q68 54 68 84Q65 93 47 88Q24 93 26 83"/>
@@ -643,34 +660,63 @@ function avatar(key,stage){
  }
  return `<svg class="fox" viewBox="0 0 100 98" aria-hidden="true">
  <ellipse cx="51" cy="89" rx="39" ry="6" fill="#184c48" opacity=".2"/>
+ ${form?'<g fill="'+(form===2?'#ffe590':'#b4efcc')+'" stroke="'+(form===2?'#cc883b':'#359780')+'" stroke-width="1.6"><path d="M30 84Q2 86 2 55L19 65L12 56Q31 58 30 84Z"/><path d="M61 84Q96 87 97 46L77 62L84 45Q58 56 61 84Z"/></g>':''}
+ ${form===2?'<ellipse cx="46" cy="11" rx="32" ry="7" fill="none" stroke="#ffcf53" stroke-width="4"/><path fill="#fff5af" stroke="#eca130" d="M88 12l3 9 7 3-7 3-3 9-3-9-7-3 7-3Z"/>':''}
  ${shapes[key]}
-  <g fill="${key==='panda'?'#fff':'#462e26'}"><ellipse cx="30" cy="44" rx="3" ry="4"/><ellipse cx="62" cy="44" rx="3" ry="4"/></g>${key==='panda'?'<g fill="#28212a"><circle cx="30" cy="45" r="2.2"/><circle cx="62" cy="45" r="2.2"/></g>':''}<g><path fill="#462e26" d="M41 51Q46 48 51 51Q46 60 41 51"/></g>
- <path d="M38 56Q42 61 46 56Q50 61 54 56" fill="none" stroke="#693b2d" stroke-width="1.7"/>
+  <g fill="${key==='panda'?'#fff':'#462e26'}"><ellipse cx="30" cy="44" rx="3" ry="4"/><ellipse cx="62" cy="44" rx="3" ry="4"/></g>${key==='panda'?'<g fill="#28212a"><circle cx="30" cy="45" r="2.2"/><circle cx="62" cy="45" r="2.2"/></g>':''}<g opacity="${key==='owl'?0:1}"><path fill="#462e26" d="M41 51Q46 48 51 51Q46 60 41 51"/>
+ <path d="M38 56Q42 61 46 56Q50 61 54 56" fill="none" stroke="#693b2d" stroke-width="1.7"/></g>
  <path stroke="#f89876" stroke-width="4" stroke-linecap="round" d="M22 51h5m38 0h5"/>
- ${stage>=1?'<path fill="#087969" d="M24 63Q47 72 68 63L67 71L78 80L63 81L58 73Q38 76 24 70Z"/>':''}
- ${stage>=2?'<path fill="#ffd35b" d="M46 63l3 5 6 1-5 4 1 6-5-3-6 3 1-6-4-4 6-1Z"/>':''}
- ${stage>=3?'<path fill="#ffce45" stroke="#bd732c" stroke-width="1.3" d="M33 24L29 9L40 15L46 3L52 15L63 9L59 24Z"/>':''}</svg>`
+ ${wears('scarf',1)?'<path fill="#087969" d="M24 63Q47 72 68 63L67 71L78 80L63 81L58 73Q38 76 24 70Z"/>':''}
+ ${wears('star',2)?'<path fill="#ffd35b" d="M46 63l3 5 6 1-5 4 1 6-5-3-6 3 1-6-4-4 6-1Z"/>':''}
+ ${wears('crown',3)?'<path fill="#ffce45" stroke="#bd732c" stroke-width="1.3" d="M33 24L29 9L40 15L46 3L52 15L63 9L59 24Z"/>':''}
+ ${gear?.includes('bow')?'<path fill="#cd4256" d="M45 70Q22 55 28 81L46 75L64 81Q70 55 45 70"/><circle cx="46" cy="72" r="5" fill="#ff9c77"/>':''}
+ ${gear?.includes('leaf')?'<path fill="#58b557" d="M46 23Q19 21 24 5Q45 4 46 23Q48 3 68 5Q66 22 46 23"/>':''}
+ ${gear?.includes('moon')?'<path fill="#ffd458" stroke="#be7d29" d="M50 3A12 12 0 1 0 59 19Q41 23 50 3Z"/>':''}</svg>`
 }
 function companion(done){
  const {level,xp,remaining,stage}=growth(done)
  const key=buddyKey()
- const names=['湖畔','綠巾','星徽','皇冠'].map(title=>title+buddies[key])
- const face=avatar(key,stage)
- $('#buddy').innerHTML=face+`<span class="xp"><b>Lv. ${level}　${names[stage]}</b><span class="xpTrack"><span style="width:${xp/30*100}%"></span></span>${xp} / 30 XP</span>`
- $('#buddy').onclick=()=>{
-  const choices=Object.entries(buddies).map(([id,name])=>`<button type="button" data-buddy="${id}" aria-pressed="${id===key}">${avatar(id,stage)}${name}</button>`).join('')
-  modal('角色成長',`<div class="portrait">${face}<strong>Lv. ${level} · ${names[stage]}</strong>已完成 ${done} 項　累積 ${done*10} XP</div>
- <p>再完成 ${remaining} 項就升到 Lv. ${level+1}${stage<3?'，解鎖「'+names[stage+1]+'」':''}。</p>
- <h3>選擇夥伴</h3><div class="buddies">${choices}</div><p>點選即可切換，等級、經驗值與配件都會保留。</p>
- <div class="milestones">${names.map((name,i)=>`<span class="${i<=stage?'earned':''}">Lv. ${i+1}　${name}　${i<=stage?'✓':'完成 '+i*3+' 項'}</span>`).join('')}</div>
- <p>每項已完成待辦算 10 XP，每 30 XP 升一級。達到皇冠後仍可繼續升級。所有清單共用進度，包含舊紀錄與匯入的已完成項目。還原或刪除已完成待辦會扣回經驗值。</p>`)
+ const info=journey(state.tasks)
+ const worn=info.gear.find(([id,,ok])=>state.outfit===id&&ok)
+ const gear=worn?[worn[0]]:state.outfit==='none'?[]:null
+ const form=Number.isInteger(state.form)&&state.form>=0&&state.form<=info.form?state.form:info.form
+ const title=(worn?.[1]||(gear?'湖畔':['湖畔','綠巾','星徽','皇冠'][stage]))+buddies[key]
+ const face=avatar(key,stage,gear,form)
+ $('#buddy').innerHTML=face+`<span class="xp"><b>Lv. ${level}　${title}</b><span class="xpTrack"><span style="width:${xp/30*100}%"></span></span>${xp} / 30 XP</span>`
+ $('#buddy').onclick=()=>show('角色')
+ function show(tab){
+  const card=(attr,label,art,selected,locked='')=>`<button type="button" ${attr} aria-pressed="${selected}" ${locked?'disabled':''}>${art}<b>${label}</b>${locked?'<small>'+locked+'</small>':''}</button>`
+  const options=(content)=>`<div class="buddies">${content}</div>`
+  let content=''
+  if(tab==='角色'){
+   content=options(Object.entries(buddies).map(([id,name])=>card('data-buddy="'+id+'"',name,avatar(id,stage,gear,form),key===id)).join(''))+
+   '<h3>角色進化</h3><div class="milestones">'+options(['湖畔','森翼','星耀'].map((name,i)=>card('data-form="'+i+'"',name,avatar(key,stage,gear,i),form===i,i>info.form?'完成 '+i*12+' 項':'')).join(''))+'</div><p>切換夥伴與型態會保留進度。每 3 項升一級，預設自動進化。</p>'
+   if(Number.isInteger(state.form))content+='<button type="button" data-form="auto">恢復自動進化</button>'
+  }else if(tab==='裝備'){
+   content=options(info.gear.map(([id,name,ok,rule])=>card('data-gear="'+id+'"',name,avatar(key,stage,[id],form),worn?.[0]===id,ok?'':rule)).join(''))+
+   `<div class="wrap"><button type="button" data-gear="auto" aria-pressed="${!gear}">自動搭配</button><button type="button" data-gear="none" aria-pressed="${gear?.length===0}">卸下裝備</button></div><p>選擇單件穿戴，或自動搭配等級解鎖的綠巾、星徽和皇冠。</p>`
+  }else if(tab==='每日'){
+   content='<h3>每日任務 · '+new Date().toLocaleDateString('zh-TW')+'</h3>'+info.quests.map(([name,rule,n,goal],i)=>`<div class="quest"><b>${name}</b><strong>${n>=goal?'✓ 完成':n+' / '+goal}</strong><small>${rule} · ${['初次出發徽章','紅結','新芽'][i]}</small><progress value="${Math.min(n,goal)}" max="${goal}"></progress></div>`).join('')+'<p>每天午夜重設。符合條件就會自動收藏獎勵，無須領取。累積 7 天完成待辦可獲得月冠。</p>'
+  }else{
+   content='<h3>成就徽章　'+info.badges.filter(b=>b[3]).length+' / '+info.badges.length+'</h3><div class="medals">'+info.badges.map(([symbol,name,rule,ok])=>`<div class="${ok?'unlocked':''}">${icon(symbol)}<b>${name}</b><small>${rule}</small><small>${ok?'✓ 已獲得':'尚未解鎖'}</small></div>`).join('')+'</div>'
+  }
+  modal('夥伴小屋',`<div class="portrait">${face}<strong>Lv. ${level} · ${title}</strong><span>累積 ${done*10} XP　再完成 ${remaining} 項升級</span></div>
+   <div class="petTabs">${['角色','裝備','每日','徽章'].map(t=>`<button type="button" data-pet-tab="${t}" aria-pressed="${tab===t}">${t}</button>`).join('')}</div>
+   ${content}<p>進度依保留的完成紀錄計算，刪除或還原待辦會重新計算獎勵。</p>`)
   $('#fields').onclick=e=>{
-   const next=e.target.closest('[data-buddy]')?.dataset.buddy
-   if(!Object.hasOwn(buddies,next)||key===next)return
-   state.buddy=next
+   const b=e.target.closest('button')
+   if(!b||b.disabled)return
+   const {buddy,petTab,form:chosen,gear:item}=b.dataset
+   if(petTab)return show(petTab)
+   if(buddy)state.buddy=buddy
+   else if(chosen!=null)state.form=chosen==='auto'?null:Number(chosen)
+   else if(item)state.outfit=item
+   else return
    if(save()===false)return
    dialog.close()
-   toast('已切換為'+buddies[next]+' · Lv. '+level)
+   if(buddy)toast('已切換為'+buddies[buddy]+' · Lv. '+level)
+   else $('#buddy').showPet(tab)
   }
  }
+ $('#buddy').showPet=show
 }

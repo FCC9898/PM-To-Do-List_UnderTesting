@@ -93,10 +93,36 @@ export function readBackup(raw){
   check(!t.steps||(Array.isArray(t.steps)&&t.steps.every(s=>string(s.name,160))))
   check(!t.history||(Array.isArray(t.history)&&t.history.every(h=>date(h.at)&&string(h.note))))
  }
- return {lists,tasks,bundles,templates,presets,...(typeof raw.buddy==='string'?{buddy:raw.buddy}:{})}
+ return {lists,tasks,bundles,templates,presets,form:Number.isInteger(raw.form)?raw.form:null,outfit:typeof raw.outfit==="string"?raw.outfit:"auto",...(typeof raw.buddy==='string'?{buddy:raw.buddy}:{})}
 }
 
 export function growth(done){
  const level=1+Math.floor(done/3)
  return {level,xp:10*(done%3),remaining:3-done%3,stage:Math.min(3,level-1)}
+}
+
+// Rewards are derived from retained completions, including restored backups.
+export function journey(tasks,now=Date.now()){
+ const completed=tasks.filter(t=>t.done)
+ const done=completed.length
+ const days=new Map()
+ for(const t of completed){
+  if(!t.completed||t.completed>now)continue
+  const key=new Date(t.completed).toDateString()
+  if(!days.has(key))days.set(key,{count:0,lists:new Set()})
+  const day=days.get(key)
+  day.count++
+  day.lists.add(t.list)
+ }
+ const today=days.get(new Date(now).toDateString())
+ const n=today?.count||0
+ let best=0,span=0
+ for(const day of days.values()){
+  best=Math.max(best,day.count)
+  span=Math.max(span,day.lists.size)
+ }
+ return {done,form:done>=24?2:done>=12?1:0,
+  quests:[['晨光起步','完成一項待辦',n,1],['穩定前進','完成三項待辦',n,3],['雙線出擊','在兩個清單各完成一項',today?.lists.size||0,2]],
+  badges:[['sun','初次出發','完成首項待辦',done>=1],['star','一鼓作氣','一天完成三項',best>=3],['list','左右開弓','同日完成兩份清單的待辦',span>=2],['calendar-days','日積月累','累積七天完成待辦',days.size>=7],['circle-check','森林守護','完成 12 項',done>=12],['star','星空領航','完成 24 項',done>=24]],
+  gear:[['scarf','綠巾',done>=3,'完成 3 項'],['star','星徽',done>=6,'完成 6 項'],['crown','皇冠',done>=9,'完成 9 項'],['bow','紅結',best>=3,'一天完成 3 項'],['leaf','新芽',span>=2,'同日完成兩份清單的待辦'],['moon','月冠',days.size>=7,'累積 7 天完成待辦']]}
 }

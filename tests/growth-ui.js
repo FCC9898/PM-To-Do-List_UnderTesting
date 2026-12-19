@@ -37,14 +37,14 @@ try{
  }
  await p.click('#buddy')
  await p.waitForSelector('.milestones')
- if(process.env.PREVIEW)await p.locator('.buddies').screenshot({path:'/private/tmp/buddies-small.png'})
- for(const [id,name] of Object.entries({cat:'小貓',panda:'熊貓',fox:'小狐',bunny:'小兔'})){
+ if(process.env.PREVIEW)await p.locator('.buddies').first().screenshot({path:'/private/tmp/buddies-small.png'})
+ for(const [id,name] of Object.entries({bear:'小熊',owl:'小鴞',cat:'小貓',panda:'熊貓',fox:'小狐',bunny:'小兔'})){
   await p.click('[data-buddy="'+id+'"]')
   await p.reload()
   await p.waitForSelector('#buddy .fox')
   assert.ok((await p.innerText('#buddy')).includes('皇冠'+name))
   await p.click('#buddy')
-  assert.equal(await p.getAttribute('[aria-pressed=true]','data-buddy'),id)
+  assert.equal(await p.getAttribute('[data-buddy][aria-pressed=true]','data-buddy'),id)
  }
  await p.click('#close')
  await p.setViewportSize({width:1140,height:800})
@@ -54,6 +54,32 @@ try{
  await p.click('#buddy')
  assert.match(await p.innerText('.portrait'),/星徽小兔/)
  if(process.env.PREVIEW)await p.locator('dialog[open]').screenshot({path:'/private/tmp/buddies.png'})
+ await p.click('[data-pet-tab="每日"]')
+ assert.equal(await p.locator('.quest').count(),3)
+ await p.click('[data-pet-tab="徽章"]')
+ assert.equal(await p.locator('.unlocked').count(),2)
+ await p.click('[data-pet-tab="裝備"]')
+ assert.ok(await p.isDisabled('[data-gear="crown"]'))
+ await p.click('[data-gear="bow"]')
+ await p.reload()
+ await p.waitForSelector('#buddy .fox')
+ assert.match(await p.innerText('#buddy'),/紅結小兔/)
+ await p.click('#buddy')
+ await p.click('[data-buddy="owl"]')
+ await p.click('[data-view="all"]')
+ for(let i=0;i<4;i++){
+  await p.fill('#task','進化 '+i)
+  await p.press('#task','Enter')
+  await p.locator('.tick').first().click()
+ }
+ await p.click('#buddy')
+ assert.equal(await p.getAttribute('[data-form="1"]','aria-pressed'),'true')
+ assert.ok(await p.isDisabled('[data-form="2"]'))
+ if(process.env.PREVIEW)await p.locator('dialog[open]').screenshot({path:'/private/tmp/house.png'})
+ await p.click('[data-form="0"]')
+ assert.equal(await p.getAttribute('[data-form="0"]','aria-pressed'),'true')
+ await p.click('[data-pet-tab="徽章"]')
+ if(process.env.PREVIEW)await p.locator('dialog[open]').screenshot({path:'/private/tmp/medals.png'})
  console.log(engine.name(),'growth passed')
  }finally{await browser.close()}
  }

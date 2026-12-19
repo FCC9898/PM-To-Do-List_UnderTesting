@@ -223,3 +223,23 @@ summary{cursor:pointer;font-weight:600}
 .buddies button:hover{background:#f0f5ec}
 .buddies button[aria-pressed=true]{border-color:#107867;background:#e4f4ec;color:#096353;font-weight:700}
 .buddies button[aria-pressed=true]:after{content:'✓';position:absolute;right:-4px;top:-6px;border-radius:50%;background:#107867;color:white;width:18px;line-height:18px;font-size:12px}
+.buddies{grid-template-columns:repeat(3,minmax(0,1fr))}
+.buddies button{white-space:normal;line-height:1.4}
+.buddies button:disabled{opacity:.65;filter:grayscale(.8)}
+.petTabs{display:flex;margin:12px 0;background:#f0f4ef;border-radius:12px;padding:4px}
+.petTabs button{flex:1;padding:8px 2px;font-weight:600}
+.petTabs [aria-pressed=true],#fields [data-gear][aria-pressed=true]:not(.buddies button){background:#116852;color:white}
+.quest{display:grid;grid-template-columns:1fr auto;gap:6px;padding:12px 0;border-bottom:1px solid #ddd;font-size:14px}
+.quest strong{color:#137761}
+.quest small,.quest progress{grid-column:1/-1;width:100%;accent-color:#107867}
+.medals{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.medals>div{display:grid;justify-items:center;text-align:center;gap:5px;padding:12px 6px;border-radius:16px;background:#edf0ef;color:#57675e}
+.medals .unlocked{background:#fff4d9;color:#764512}
+.medals svg{background:#d9dfdb;border-radius:50%;width:40px;height:40px;padding:9px}
+.unlocked svg{background:#ffd276;box-shadow:inset 0 0 0 3px #efb14d}
+#fields:has(.petTabs) .portrait{grid-template-columns:86px 1fr;justify-items:start;align-items:center;padding:6px 12px;gap:0}
+#fields:has(.petTabs) .portrait .fox{grid-row:1/3;width:76px;height:76px}
+#fields:has(.petTabs) .portrait strong{align-self:end}
+#fields:has(.petTabs) .portrait span{align-self:start}
+#fields:has(.petTabs) .buddies .fox{max-width:62px}
+@media(max-width:420px){#fields:has(.petTabs) .portrait{grid-template-columns:60px 1fr;font-size:11px}#fields:has(.petTabs) .portrait .fox{width:58px;height:62px}#fields:has(.petTabs) .portrait strong{font-size:15px}}
