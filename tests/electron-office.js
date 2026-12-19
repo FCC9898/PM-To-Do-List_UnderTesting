@@ -1,5 +1,7 @@
 import { _electron } from 'playwright'
 import fs from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {createRequire} from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -7,22 +9,36 @@ import {table,mail,sampleMsg,meeting} from './sample.js'
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'daylist-office-'))
 const joined=f=>path.join(dir,f)
 fs.cpSync('public',joined('public'),{recursive:true})
-for(const name of ['store.cjs','alarms.cjs','preload.cjs'])fs.copyFileSync('desktop/'+name,joined(name))
+for(const name of ['store.cjs','upgrade.cjs','alarms.cjs','preload.cjs'])fs.copyFileSync('desktop/'+name,joined(name))
+const upgrade=process.env.TEST_UPGRADE==='1'
+if(upgrade){
+ fs.writeFileSync(joined('old.cjs'),execFileSync('git',['show','v1.6.0:desktop/store.cjs']))
+ const old=createRequire(import.meta.url)(joined('old.cjs')).openStore(dir)
+ old.save({tasks:[{name:'舊版工作',id:'existing',list:'work',times:[Date.now()+3600000],done:false,created:Date.now()}],lists:[{id:'work',name:'工作',color:'#abcdef'}],templates:['開會'],autoStart:false,enabled:true,sent:{}})
+ old.close()
+}
 const src=fs.readFileSync('desktop/main.cjs','utf8')
  .replace('const id=',"app.setPath('userData',__dirname);app.setPath('appData',__dirname);const id=")
- .replace('shell.writeShortcutLink(','void (')
+ .replace('return shell.writeShortcutLink(','return true || (')
+ .replace('path.dirname(process.execPath)','__dirname')
  .replace('app.setLoginItemSettings(','void (')
  .replace("globalShortcut.register(","void (")
  .replace('tray=new Tray(icon)',"tray={on(){},setToolTip(){},setContextMenu(){}}")
  .replace('show:false','show:false,skipTaskbar:true').replace('win.show()','void 0')
 fs.writeFileSync(joined('main.cjs'),src)
-const app=await _electron.launch({executablePath:process.env.ELECTRON_PATH,args:[joined('main.cjs'),'--user-data-dir='+dir],timeout:15000})
+if(upgrade)execFileSync(process.env.ELECTRON_PATH,[joined('main.cjs'),'--user-data-dir='+dir,'--check-upgrade'],{timeout:15000})
+const app=await _electron.launch({executablePath:process.env.ELECTRON_PATH,args:[joined('main.cjs'),'--user-data-dir='+dir,...(upgrade?['--installed']:[])],timeout:15000})
 try{
  const page=await app.firstWindow()
  page.setDefaultTimeout(6000)
  page.on('pageerror',e=>console.log(e.message.slice(0,250)))
  page.on('console',m=>console.log(m.text().slice(0,160)))
  await page.waitForSelector('#chips button')
+ if(upgrade){
+  assert.ok(fs.existsSync(joined('started.ok')))
+  assert.equal(fs.readdirSync(joined('upgrade-backups')).length,1)
+  assert.equal(await page.evaluate(()=>window.daylistDesktop.load().data.tasks[0].name),'舊版工作')
+ }
  await page.evaluate(t=>Object.defineProperty(navigator,'clipboard',{value:{readText:async()=>t}}),table)
  await page.keyboard.press('Control+Shift+KeyV')
  await page.waitForSelector('#items article')
@@ -33,7 +49,7 @@ try{
  await page.setInputFiles('#officeFiles',files.map(([name,b])=>({name,buffer:Buffer.from(b),mimeType:'application/octet-stream'})))
  await page.waitForSelector('#items article')
  await page.click('#applyImport')
- assert.equal(await page.evaluate(()=>window.daylistDesktop.load().data.tasks.length),5)
+ assert.equal(await page.evaluate(()=>window.daylistDesktop.load().data.tasks.length),upgrade?6:5)
  console.log('Electron workbench passed')
 }catch(e){console.error((await (await app.firstWindow()).innerText('body')).slice(-260));throw e}
 finally{await app.close();fs.rmSync(dir,{recursive:true,force:true})}

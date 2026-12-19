@@ -4,6 +4,7 @@ const path=require('node:path')
 const {pathToFileURL}=require('node:url')
 const {openStore}=require('./store.cjs')
 const {collect,update,nextWake}=require('./alarms.cjs')
+let installing=process.argv.includes('--installed')
 const id='Daylist.Desktop.Reminders'
 const icon=path.join(__dirname,'public','192.png')
 const file=path.join(app.getPath('userData'),'daylist.json')
@@ -74,9 +75,24 @@ function buildWindow(){
  win.on('close',e=>{if(!quitting){e.preventDefault();hide()}})
  win.on('minimize',hide)
  win.on('closed',()=>{win=null})
- win.webContents.once('did-finish-load',()=>{if(pending){win.webContents.send('reminder',pending);pending=null}})
+ win.webContents.once('did-finish-load',()=>{
+  if(installing){
+   installing=false
+   try{
+    if(!shortcut())throw Error('無法建立開始功能表捷徑')
+    const expected=data?.autoStart??true
+    if(startup(expected)!==expected)dialog.showErrorBox('登入啟動設定','請在 Windows 啟動應用程式確認日序的權限。')
+    fs.writeFileSync(path.join(path.dirname(process.execPath),'started.ok'),'1')
+   }catch(err){dialog.showErrorBox('安裝未完成',err.message)}
+  }
+  if(pending){win.webContents.send('reminder',pending);pending=null}})
  win.once('ready-to-show',()=>{if(mini){win.setSize(440,620);win.setAlwaysOnTop(true)}open()})
  win.loadURL('daylist://app/')
+}
+function shortcut(){
+ const programs=path.join(app.getPath('appData'),'Microsoft','Windows','Start Menu','Programs')
+ fs.mkdirSync(programs,{recursive:true})
+ return shell.writeShortcutLink(path.join(programs,'日序 Daylist.lnk'),'create',{target:process.execPath,appUserModelId:id,icon:process.execPath,iconIndex:0})
 }
 async function start(){
  protocol.handle('daylist',req=>{
@@ -87,9 +103,7 @@ async function start(){
  })
  fs.mkdirSync(path.dirname(file),{recursive:true})
  store=openStore(path.dirname(file));data=store.load()
- const programs=path.join(app.getPath('appData'),'Microsoft','Windows','Start Menu','Programs')
- fs.mkdirSync(programs,{recursive:true})
- shell.writeShortcutLink(path.join(programs,'日序 Daylist.lnk'),'create',{target:process.execPath,appUserModelId:id,icon:process.execPath,iconIndex:0})
+ if(!installing)shortcut()
  tray=new Tray(icon)
  tray.setToolTip('日序 Daylist')
  tray.on('click',open)
@@ -107,7 +121,8 @@ async function start(){
   {type:'separator'},
   {label:'結束日序並停止提醒',click:()=>app.quit()}
  ]))
- const autoStart=data?app.getLoginItemSettings(login).openAtLogin:startup(true)
+ const autoStart=installing?(data?.autoStart??true):
+  data?app.getLoginItemSettings(login).openAtLogin:startup(true)
  if(data)data.autoStart=autoStart
  ipcMain.on('load',e=>{e.returnValue={data,autoStart:data?.autoStart??autoStart}})
  ipcMain.on('save',(e,next)=>{
@@ -128,7 +143,19 @@ async function start(){
  powerMonitor.on('resume',tick)
  app.on('will-quit',()=>{clearTimeout(timer);globalShortcut.unregisterAll();store.close()})
 }
-if(!app.requestSingleInstanceLock())app.quit()
+const checking=process.argv.includes('--check-upgrade')
+if(!app.requestSingleInstanceLock())app.exit(checking?16:0)
+else if(checking){
+ app.whenReady().then(()=>{
+  const dir=app.getPath('userData')
+  fs.mkdirSync(dir,{recursive:true})
+  require('./upgrade.cjs').snapshot(dir)
+  app.exit(0)
+ }).catch(err=>{
+  dialog.showErrorBox('無法安全更新','原有資料未被取代。'+err.message)
+  app.exit(17)
+ })
+}
 else{
  app.on('window-all-closed',()=>{})
  app.on('second-instance',()=>open())

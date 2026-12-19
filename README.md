@@ -1,5 +1,9 @@
 # 日序 Daylist
 
+## 1.7 Windows 離線安裝與直接更新
+
+執行 `Daylist-Setup.exe`，依提示安裝或更新。若 V1.6 仍在執行，請儲存工作、從系統匣結束日序，再按「重試」。資料位置與格式不變，安裝前自動建立快照。請由開始功能表啟動新版。詳見 [升級說明](Windows.txt)。此版本未簽章，沒有線上更新服務。
+
 ## 1.6 Copilot 匯入中心
 
 [Windows 操作與升級說明](Windows.txt) ｜ [Excel 範例](Daylist-Example.xlsx) ｜ [原生預覽版](native/README.md)
@@ -16,7 +20,7 @@
 2. 支援七個欄位 Project、Action Item、Owner、Deadline、Priority、Status、Next Step。Action Item 必填，日期格式使用 YYYY-MM-DD 或 YYYY-MM-DD HH:mm，單純日期採當地 17:00。Excel 使用第一張工作表。標為已完成的項目預設跳過。
 3. 同名同專案或有對應郵件、會議識別碼的項目預設不勾選。已完成任務不重開。明確選更新時，會沿用舊 ID、追蹤紀錄及子任務。若套用提醒，原有三階段會依匯入期限重設。
 4. Windows 和 Flutter 預設關閉日序的外部 AI 與語音連線。Flutter 公司模式也停用伺服器同步。PWA 如已啟用推播，需先連線取消推播才可開啟公司模式。此模式不會清除先前已傳送的資料，請按公司規範管理匯入與備份。
-5. Git 標籤 v1.6.0。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
+5. Git 標籤 v1.7.0。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
 
 ## 1.5 工程版本
 
@@ -31,7 +35,7 @@
 
 ## 1.4 工作管理功能
 
-Windows 與網頁版共用 [工作流程說明](Windows.txt)。既有清單與三階段提醒可沿用，升級前建議保留副本。網頁版需一起更新伺服器與前端，重新啟動時會自動補上 SQLite 的持續提醒欄位。正式部署請先備份資料卷。
+Windows 與網頁版共用 [工作流程說明](Windows.txt)。既有清單與三階段提醒可沿用，Windows 安裝版升級會自動建立復原快照。網頁版需一起更新伺服器與前端，重新啟動時會自動補上 SQLite 的持續提醒欄位。正式部署請先備份資料卷。
 
 - 每日優先事項會自動顯示在主畫面，可關閉至隔天。摘要與催信使用本機規則。週報有中英標題，保留任務原文。語音時間辨識適用於同一天、今天／明天／後天、上午／下午整點、半點或數字分鐘；其他說法請手動確認。
 - 最後一個非空提醒視為期限。持續提醒預設關閉，啟用後每 10 分鐘重發，直至確認、延後、停用或完成。確認追提醒不取消原有未來階段。延後會新排一個獨立時間。若有下次追蹤也會獨立通知。瀏覽器需連線才能同步變更，舊排程可能在離線期間繼續。
@@ -43,7 +47,7 @@ Windows 與網頁版共用 [工作流程說明](Windows.txt)。既有清單與�
 
 解壓 Daylist-Windows-x64.zip，保留整個 Daylist 資料夾，雙擊 Daylist.exe 即可開啟，無須安裝 Node.js。詳見 Windows.txt。桌面版和網頁版使用獨立的本機資料，沒有自動轉移。桌面版未簽章。只有網頁版使用下方的伺服器與 Web Push。
 
-從原始碼封裝時請執行 `npm install --prefix desktop`，下載 [Electron 45.8.2 Windows x64](https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip)，在專案根目錄執行 `python3 desktop/build.py electron-v45.8.2-win32-x64.zip`。建置腳本會確認執行環境壓縮檔的 SHA-256、加入圖示與版本資訊，再輸出 Windows ZIP。
+從原始碼封裝時請執行 `npm install --prefix desktop`，下載 [Electron 45.8.2 Windows x64](https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip)，在專案根目錄執行 `python3 desktop/build.py electron-v45.8.2-win32-x64.zip`。建置腳本會確認執行環境壓縮檔的 SHA-256、加入圖示與版本資訊，再輸出 Windows ZIP。安裝 NSIS 3 後執行 `python3 desktop/setup.py` 產生單檔安裝程式，再執行 `python3 tests/setup.py` 驗證 CRC 和所有檔案內容。設定 ELECTRON_PATH 與 TEST_UPGRADE=1 後執行 `node tests/electron-office.js` 可使用 Git v1.6.0 的儲存模組驗證升級。
 
 ## Windows 本機使用網頁版
 
