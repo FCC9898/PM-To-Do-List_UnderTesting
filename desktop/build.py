@@ -20,5 +20,5 @@ with ZipFile(runtime) as src,tempfile.TemporaryDirectory() as tmp:
   for f in Path('public').glob('*'):
    if not f.name.startswith('.') and f.name!='sw.js':
     out.write(f,'Daylist/resources/app/'+str(f))
-  for f in ['Lucide-LICENSE','Windows.txt']:
+  for f in ['Lucide-LICENSE','Windows.txt','Daylist-Example.xlsx']:
    out.write(f,'Daylist/'+f)

@@ -1,7 +1,7 @@
 export const cycles={none:'不重複',day:'每天',week:'每週',month:'每月',custom:'自訂天數'}
 export const due=t=>t.times.filter(Boolean).at(-1)||0
 export const schedule=t=>[...t.times.slice(0,3),...Array(Math.max(0,3-t.times.length)).fill(null),t.later,t.follow]
-export const overdue=(t,now=Date.now())=>!t.done&&[due(t),t.follow].some(x=>x&&x<=now)
+export const overdue=(t,now=Date.now())=>!t.done&&[t.deadline||due(t),t.follow].some(x=>x&&x<=now)
 export const daysWaiting=(t,now=Date.now())=>Math.max(0,Math.floor((now-(t.since||now))/86400000))
 export function rank(t,now=Date.now()){
  return (overdue(t,now)?100:0)+(t.high?30:0)+(t.waiting?Math.min(20,daysWaiting(t,now)):0)
@@ -26,7 +26,7 @@ export function toggle(tasks,t,now,id){
   let target=base
   do{target=roll(target,t.cycle,t.count,anchor)}while(target<=now)
   const times=t.times.map(x=>x?target-(base-x):null)
-  tasks.unshift({...t,id,origin:t.id,anchor,times,created:now,since:t.waiting?now:null,follow:null,
+  tasks.unshift({...t,id,origin:t.id,anchor,times,deadline:t.deadline?target+(t.deadline-base):null,sourceId:null,created:now,since:t.waiting?now:null,follow:null,
    steps:(t.steps||[]).map(s=>({...s,done:false})),history:[],later:null,ack:false})
  }
  t.done=true;t.completed=now;t.later=null
@@ -82,9 +82,10 @@ export function readBackup(raw){
  check(new Set(tasks.map(t=>t.id)).size===tasks.length)
  for(const t of tasks){
   check(id(t.id)&&lists.some(l=>l.id===t.list)&&string(t.name,100)&&typeof t.done==='boolean')
-  check(Array.isArray(t.times)&&t.times.length<=3&&[...t.times,t.later,t.follow,t.completed,t.since].every(date))
+  check(Array.isArray(t.times)&&t.times.length<=3&&[...t.times,t.later,t.follow,t.completed,t.since,t.deadline].every(date))
   const times=t.times.filter(Boolean)
   check(times.every((x,i)=>!i||x>times[i-1]))
+  for(const k of ['project','nextStep','priority','status','source','sourceId','sender'])check(t[k]==null||string(t[k],4000))
   check(!t.owner||string(t.owner,50))
   check(!t.cycle||Object.hasOwn(cycles,t.cycle))
   check(t.count==null||(Number.isInteger(t.count)&&t.count>0&&t.count<=3650))

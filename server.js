@@ -11,7 +11,7 @@ async function run(){
  setTimeout(run,5000)
 }
 run()
-const types={js:'text/javascript',css:'text/css',html:'text/html',png:'image/png',webmanifest:'application/manifest+json',svg:'image/svg+xml'}
+const types={txt:'text/plain; charset=utf-8',js:'text/javascript',css:'text/css',html:'text/html',png:'image/png',webmanifest:'application/manifest+json',svg:'image/svg+xml'}
 createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-cache')
  res.setHeader('X-Content-Type-Options','nosniff')

@@ -96,6 +96,7 @@ async function start(){
  tray.on('balloon-click',open)
  tray.setContextMenu(Menu.buildFromTemplate([
   {label:'開啟日序',click:open},
+  {label:'Copilot 匯入中心',click:()=>open('import')},
   {label:'快速新增',click:()=>open('quick')},
   {label:'桌面便利貼',type:'checkbox',click:item=>{
    mini=item.checked

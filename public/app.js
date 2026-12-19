@@ -1,3 +1,4 @@
+import {installCenter} from './center.js'
 import {readBackup,alerts,schedule,cycles,due,overdue,rank,daysWaiting,toggle,quickParse} from './workflow.js'
 import icons from './icons.js'
 const $=s=>document.querySelector(s)
@@ -16,6 +17,7 @@ if(desktop){
  state.sound??=true
  if(!initial.data)state.enabled=true
 }
+state.company??=!!desktop
 state.bundles??=[
  {name:'缺陷追蹤',steps:['確認問題描述與重現步驟','確認負責人','收集 Log','分析根本原因','確認修正計畫','安排回歸測試','確認結案']},
  {name:'會議管理',steps:['準備議程','確認與會者','整理會議紀錄','分派行動項目','追蹤結果']},
@@ -40,7 +42,7 @@ function save(){
   refresh()
   return
  }
- if(state.enabled)state.pending=true
+ if(state.enabled&&!state.company)state.pending=true
  localStorage.setItem('daylist',JSON.stringify(state))
  render()
  if(state.enabled||state.cancel)sync()
@@ -51,8 +53,8 @@ function matches(t,v){
  if(v==='late')return overdue(t)
  if(v==='waiting')return t.waiting
  if(v==='high')return t.high
- if(v==='today')return schedule(t).some(d=>d&&local(d).slice(0,10)===local(Date.now()).slice(0,10))
- if(v==='future')return schedule(t).some(d=>d>Date.now())
+ if(v==='today')return [...schedule(t),t.deadline].some(d=>d&&local(d).slice(0,10)===local(Date.now()).slice(0,10))
+ if(v==='future')return [...schedule(t),t.deadline].some(d=>d>Date.now())
  return v==='all'||t.list===v
 }
 function render(){
@@ -76,7 +78,7 @@ function render(){
  $('#alarm').textContent=draft.some(Boolean)?draft.filter(Boolean).length+' 階段提醒':'設定提醒'
  $('#chips').innerHTML=state.templates.map((s,i)=>`<button data-template="${i}">${esc(s)}</button>`).join('')||'<button data-action="templates">＋ 新增常用</button>'
  const q=$('#search').value.trim().toLowerCase()
- const tasks=state.tasks.filter(t=>q?[t.name,t.owner,...(t.steps||[]).map(s=>s.name)].join(' ').toLowerCase().includes(q):matches(t,current))
+ const tasks=state.tasks.filter(t=>q?[t.name,t.owner,t.project,t.sender,t.nextStep,...(t.steps||[]).map(s=>s.name)].join(' ').toLowerCase().includes(q):matches(t,current))
  const next=t=>Math.min(...schedule(t).filter(d=>d>Date.now()),Infinity)
  if(['waiting','late','high','today'].includes(current))tasks.sort((a,b)=>rank(b)-rank(a))
  if(byTime)tasks.sort((a,b)=>next(a)-next(b))
@@ -206,7 +208,7 @@ document.addEventListener('click',e=>{
  }
 })
 function help(){
- if(desktop)return modal('Windows 桌面版',`<p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
+ if(desktop)return modal('日序 1.6 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
  <p>提醒保存在這台電腦，不需連網。關閉或最小化視窗後，日序會留在右下角系統匣。按日序圖示即可開啟，按右鍵可完全結束。</p>
  <p>在鈴鐺設定中可測試通知、調整音效和登入時自動啟動。睡眠或關機期間無法準時通知，恢復執行後會補發未滿一小時的提醒。</p>
  <p>常用項目旁的鉛筆可以修改範本。點擊範本就會以所選分類和提醒時間加入待辦。</p>`)
@@ -218,6 +220,7 @@ function help(){
  <p>資料僅存於這台裝置的瀏覽器，清除網站資料會遺失清單。清除前請先停用推播。</p>`)
 }
 $('#voice').onclick=()=>{
+ if(state.company)return toast('公司模式已停用線上語音辨識。請使用文字輸入。')
  if(desktop){$('#task').focus();return toast('按 Windows 鍵 + H 開始語音輸入')}
  if(recognition){recognition.stop();return}
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
@@ -248,6 +251,7 @@ function mark(text,color){
 }
 function sync(){
  chain=chain.then(async()=>{
+  if(state.company)return false
   const reg=await ready
   const sub=await reg?.pushManager?.getSubscription()
   if(!sub||Notification.permission!=='granted')throw Error('請重新開啟通知')
@@ -292,6 +296,7 @@ function desktopSettings(){
 }
 function notifications(){
  if(desktop)return desktopSettings()
+ if(state.company)return toast('公司模式已停用網頁推播。可在匯入中心調整。')
  modal('通知設定',`<strong>${status}</strong>
  <p>iPhone 需要 iOS 16.4 以上，請從主畫面開啟。Windows 建議使用 Edge。請允許瀏覽器及系統通知。</p>
  <p>啟用後會將未完成的提醒文字、時間與推播訂閱資料送至本站伺服器。需要網路與持續運作的伺服器，通知可能因系統設定或網路而延遲。</p>
@@ -337,7 +342,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()}
 
 function details(t){
  const tags=[]
+ if(t.project)tags.push(esc(t.project))
  if(t.high)tags.push('重要')
+ if(t.priority==='Low')tags.push('低優先')
+ if(t.status&&!t.done&&!t.waiting)tags.push(esc(t.status))
+ if(t.deadline)tags.push('期限 '+fmt(t.deadline))
  if(overdue(t))tags.push('已逾期')
  if(t.owner)tags.push(esc(t.owner))
  if(t.waiting&&!t.done)tags.push('等待 '+daysWaiting(t)+' 天'+(daysWaiting(t)>=3?' · 建議升級處理':''))
@@ -375,6 +384,11 @@ function edit(t,fresh=false){
  <label for="name">待辦名稱</label><input required maxlength="100" id="name" value="${esc(t.name)}">
  <div class="pair"><label>清單<select id="group">${state.lists.map(l=>`<option value="${l.id}" ${t.list===l.id?'selected':''}>${esc(l.name)}</option>`).join('')}</select></label>
  <label>負責人<input maxlength="50" placeholder="姓名或團隊" id="owner" value="${esc(t.owner||'')}"></label></div>
+ <details ${t.source?'open':''}><summary>專案與下一步</summary>
+ <div class="pair"><label>專案<input maxlength="120" id="project" value="${esc(t.project||'')}"></label><label>狀態<input id="workStatus" maxlength="80" value="${esc(t.status||'')}"></label></div>
+ <label>交付期限（與提醒分開）<input type="datetime-local" id="deadline" value="${local(t.deadline)}"></label>
+ <label>下一步<textarea maxlength="1000" id="nextStep">${esc(t.nextStep||'')}</textarea></label>
+ ${t.source?'<p>來源 · '+esc(t.source)+' '+esc(t.sender||'')+'</p>':''}</details>
  <div class="pair">${check('high','重要',t.high)}${check('waiting','等待回覆',t.waiting)}</div>
  <label id="followLabel">下次追蹤<input type="datetime-local" id="follow" value="${local(t.follow)}"></label>
  <details ${steps.length?'open':''}><summary>子任務 · ${steps.length}</summary>
@@ -397,7 +411,7 @@ function edit(t,fresh=false){
   if(follow&&follow!==t.follow&&follow<=Date.now())throw Error('請設定未來的追蹤時間')
   if((cycle!=='none'||nag)&&!times.some(Boolean))throw Error('重複或持續提醒需要至少一個提醒時間')
   if(due(t)!==due({times}))delete t.anchor
-  Object.assign(t,{name,list:$('#group').value,times,cycle,count:Number($('#count').value)||2,owner,waiting,follow,
+  Object.assign(t,{project:$('#project').value.trim(),status:$('#workStatus').value.trim(),nextStep:$('#nextStep').value.trim(),deadline:+new Date($('#deadline').value)||null,priority:$('#high').checked?'High':t.priority==='High'?'Medium':t.priority||'',name,list:$('#group').value,times,cycle,count:Number($('#count').value)||2,owner,waiting,follow,
    since:waiting&&t.waiting&&owner===t.owner&&t.since?t.since:waiting?Date.now():null,high:$('#high').checked,nag,ack:false,
    steps:Array.from(document.querySelectorAll('.step')).map(row=>({name:row.lastElementChild.value.trim(),done:row.firstElementChild.checked})).filter(s=>s.name)})
   if(fresh){
@@ -521,6 +535,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.view&&dialog.open)dialog.close()
 })
 function showAlarm(id){
+ if(id==='import')return $('.importLink').click()
  if(id==='quick'){if(!dialog.open)$('#task').focus();return}
  const t=state.tasks.find(t=>t.id===id&&!t.done)
  if(t&&!dialog.open)later(t)
@@ -572,3 +587,20 @@ async function restore(file){
   save();dialog.close();toast('已還原本機資料')
  }catch(e){$('#error').textContent='無法還原。'+e.message}
 }
+
+installCenter({state,esc,toast,chosen:()=>chosen,desktop,mode:value=>{
+ if(value&&!desktop&&(state.enabled||state.cancel)){alert('請先在通知設定停用推播，確認取消同步後再啟用公司模式。');return}
+ if(value)recognition?.abort()
+ state.company=value;save()
+},commit:tasks=>{
+ const prev=state.tasks
+ state.tasks=tasks
+ try{
+  if(desktop){const error=desktop.save(state);if(error)throw Error(error)}
+  else{
+   if(state.enabled&&!state.company)state.pending=true
+   localStorage.setItem('daylist',JSON.stringify(state))
+  }
+ }catch(e){state.tasks=prev;throw e}
+ current='all';$('#search').value='';refresh()
+}})

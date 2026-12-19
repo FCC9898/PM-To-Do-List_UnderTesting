@@ -1,0 +1,73 @@
+import {chromium,webkit} from 'playwright'
+import assert from 'node:assert/strict'
+import {sampleMsg,meeting,mail,table} from './sample.js'
+import {workbook} from '../office/formats.js'
+for(const engine of [chromium,webkit]){
+ const browser=await engine.launch()
+ try{
+ const width=engine===chromium?1260:390
+ const page=await browser.newPage({viewport:{width,height:890}})
+ const errors=[]
+ page.on('pageerror',e=>{console.error(e);errors.push(e)})
+ page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,180))})
+ page.on('dialog',d=>d.accept())
+ page.setDefaultTimeout(5000)
+ const click=s=>page.locator(s).first().click()
+ const get=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('daylist')))
+ await page.addInitScript(text=>Object.defineProperty(navigator,'clipboard',{value:{readText:async()=>text,writeText:async t=>window.lastText=t}}),table)
+ await page.goto('http://127.0.0.1:3000')
+ await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+ await click('[data-import]:visible')
+ await click('#copyPrompt')
+ assert.match(await page.evaluate(()=>window.lastText),/Action Item/)
+ await click('#company')
+ await click('#leave')
+ await page.keyboard.press('Control+Shift+KeyV')
+ await page.waitForSelector('#items article')
+ assert.equal(await page.innerText('#count'),'2 / 3 已選')
+ await page.selectOption('#pattern','0')
+ await page.screenshot({path:'/private/tmp/import'+width+'.png'})
+ await click('#applyImport')
+ const tasks=(await get()).tasks
+ assert.equal(tasks.length,2)
+ assert.equal(tasks[0].times.filter(Boolean).length,3)
+ await page.keyboard.press('Control+Shift+KeyV')
+ await page.waitForSelector('#items article')
+ assert.equal(await page.innerText('#count'),'0 / 3 已選')
+ await click('.merge')
+ await page.locator('[data-k=owner]').first().fill('May')
+ await click('#applyImport')
+ assert.equal((await get()).tasks[0].owner,'May')
+ await click('[data-import]:visible')
+ const download=page.waitForEvent('download')
+ await click('#excelOut')
+ assert.match((await download).suggestedFilename(),/xlsx/)
+ await page.context().setOffline(true)
+ const payload=(name,content)=>({name,mimeType:'application/octet-stream',buffer:Buffer.from(content)})
+ const book=await workbook([{name:'驗證規格',project:'專案 XYZ'}])
+ await page.setInputFiles('#officeFiles',[payload('a.msg',sampleMsg()),payload('b.eml',mail),payload('c.ics',meeting),payload('d.xlsx',await book.arrayBuffer())])
+ await page.waitForSelector('#items article')
+ assert.equal(await page.innerText('#count'),'4 / 4 已選')
+ await click('#applyImport')
+ assert.deepEqual((await get()).tasks.slice(0,4).map(t=>t.name),['追蹤問題','Plan A','驗證會議','驗證規格'])
+ await page.reload()
+ await page.waitForSelector('.task')
+ assert.equal((await get()).tasks.length,6)
+ await click('[data-import]:visible')
+ await page.evaluate(()=>{
+  const transfer=new DataTransfer()
+  transfer.setData('text/html','<table><tr><th>行動項目</th><th>負責人</th></tr><tr><td><b>Test HTML</b></td><td>Pat</td></tr></table>')
+  const event=new Event('paste',{bubbles:true,cancelable:true})
+  Object.defineProperty(event,'clipboardData',{value:transfer})
+  document.querySelector('#pasteArea').dispatchEvent(event)
+ })
+ await click('#preview')
+ await page.waitForSelector('#items article')
+ assert.equal(await page.inputValue('[data-k=name]'),'Test HTML')
+ await click('#leave')
+ assert.equal((await get()).tasks.length,6)
+ assert.deepEqual(errors,[])
+ console.log(engine.name(), 'office OK')
+ }catch(e){const p=browser.contexts()[0].pages()[0];console.log(await p.locator('body').innerText().then(s=>s.slice(-380)));throw e}
+ finally{await browser.close()}
+}

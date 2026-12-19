@@ -165,3 +165,38 @@ summary{cursor:pointer;font-weight:600}
 .calendar .selected{color:white;background:var(--green)}
 @media(max-width:1000px){aside{padding-top:20px}.brand{margin-bottom:22px}.bottom{padding-top:12px}}
 @media(max-height:900px){aside{padding-top:20px}.brand{margin-bottom:22px}.bottom{padding-top:12px}nav button,.bottom button{margin-bottom:2px;padding:10px 14px}.line{margin:12px 10px}}
+.importLink{background:var(--green);color:white;padding:12px 6px;margin:0 0 14px;font-weight:650}
+.importLink:hover{background:#075f50;color:white}
+.mobileImport{display:none}
+#office{width:min(92%,840px);padding:24px}
+#office .cap,#office .tip,#office .privacy{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+#office h3{font-size:16px;margin:18px 0 8px}
+#office p,#office small,#office label,#office summary,#office .tip,#office .privacy{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+#office label{display:block;min-width:0}
+#office input:not([type=checkbox]),#office select{padding:8px 9px;margin-top:4px;font-size:14px;min-width:0}
+#office input[type=checkbox]{appearance:auto;accent-color:var(--green);width:18px;height:18px;vertical-align:middle}
+#office .privacy{padding:10px;border-radius:10px;background:#edf6ee;margin-top:12px}
+#office .privacy label{font-weight:700;color:var(--green)}
+#office #copyPrompt,#office #allNew,#office .merge{background:#e5f3ed;color:var(--green)}
+#office #dropzone{border:1.5px dashed #80b4a2;background:#f3faf6;padding:18px;width:100%;flex-wrap:wrap;color:var(--green)}
+#dropzone span{font-size:12px;letter-spacing:.4px}
+#office .choices,#office .sheet{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+#office article{border:1px solid var(--border);border-radius:14px;margin:12px 0;padding:12px;display:grid;gap:8px}
+#office article.selected{border-color:#7eb4a6;background:#fafefa}
+#office .flag{font-size:13px;color:#a3602e;margin-left:auto}
+#office .selected .flag{color:var(--green)}
+#office .foot{position:sticky;bottom:0;background:white;padding:10px 0}
+#office #notice{position:sticky;bottom:0;color:#914824;font-size:14px;background:#fff6e6;border-radius:8px;overflow-wrap:anywhere}
+#office #notice:not(:empty){padding:10px}
+#office button:disabled{opacity:.5;cursor:default}
+#office .cap b{font-size:14px}
+@media(max-width:900px){.mobileImport{display:flex;color:var(--green);background:var(--light)}}
+@media(max-width:640px){
+ #office{padding:14px;width:96%}
+ #office .sheet,#office .choices{grid-template-columns:1fr 1fr}
+ #office .sheet label:first-child,#office .sheet label:nth-child(3),#office .choices label:nth-child(2){grid-column:1/-1}
+ #office button{font-size:13px;white-space:normal}
+ #office .row{flex-wrap:wrap}
+ #date{font-size:12px}
+ header button{padding:6px}
+}
