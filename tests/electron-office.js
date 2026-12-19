@@ -9,7 +9,7 @@ import {table,mail,sampleMsg,meeting} from './sample.js'
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'daylist-office-'))
 const joined=f=>path.join(dir,f)
 fs.cpSync('public',joined('public'),{recursive:true})
-for(const name of ['store.cjs','upgrade.cjs','alarms.cjs','preload.cjs'])fs.copyFileSync('desktop/'+name,joined(name))
+for(const name of ['store.cjs','upgrade.cjs','alarms.cjs','preload.cjs','package.json'])fs.copyFileSync('desktop/'+name,joined(name))
 const upgrade=process.env.TEST_UPGRADE==='1'
 if(upgrade){
  fs.writeFileSync(joined('old.cjs'),execFileSync('git',['show','v1.6.0:desktop/store.cjs']))

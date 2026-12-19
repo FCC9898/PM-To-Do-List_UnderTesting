@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import sys
 from zipfile import ZipFile
-from build import build
+from build import build, sha256_file
 from setup import package
 
 def run(*cmd, **kwargs):
@@ -17,6 +17,7 @@ def run(*cmd, **kwargs):
 
 def development(directory, offline=False):
     import dev_identity as identity
+    identity.check_private()
     identity.check()
     key=identity.KEY
     cert=directory/'Daylist-TEST-ONLY.crt'
@@ -27,7 +28,10 @@ def development(directory, offline=False):
     der = run('openssl','x509','-in',cert,'-outform','DER',stdout=subprocess.PIPE).stdout
     fingerprint = hashlib.sha256(der).hexdigest()
     def verify(path):
-        run('osslsigncode','verify','-CAfile',cert,'-require-leaf-hash','sha256:'+fingerprint,'-in',path)
+        res=run('osslsigncode','verify','-CAfile',cert,'-require-leaf-hash','sha256:'+fingerprint,'-in',path,
+                stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=120)
+        if not offline and not re.search(r'timestamp|countersignature',res.stdout,re.I):
+            raise RuntimeError('Missing timestamp in development signature')
     def sign(path):
         signed = path.parent/('signed-'+path.name)
         run('osslsigncode','sign','-h','sha256','-certs',cert,'-key',key,
@@ -48,15 +52,15 @@ def windows(mode):
     if store not in ('CurrentUser','LocalMachine'):
         raise ValueError('Unknown Windows certificate store')
     def verify(path):
-        run('signtool','verify','/pa','/tw','/v',path)
+        run('signtool','verify','/pa','/tw','/v',path,timeout=120)
         run('powershell.exe','-NoProfile','-NonInteractive','-Command',
             "$s=Get-AuthenticodeSignature -LiteralPath $env:DAYLIST_VERIFY_FILE; "
             "if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Thumbprint -ne $env:EXPECTED_SIGNER "
             "-or !$s.TimeStamperCertificate -or $s.SignerCertificate.Issuer -eq $s.SignerCertificate.Subject) {exit 1}",
-            env=dict(os.environ,DAYLIST_VERIFY_FILE=str(path.resolve()),EXPECTED_SIGNER=thumb))
+            env=dict(os.environ,DAYLIST_VERIFY_FILE=str(path.resolve()),EXPECTED_SIGNER=thumb),timeout=120)
     def sign(path):
         run('signtool','sign','/s','My',*(['/sm'] if store=='LocalMachine' else []),
-            '/sha1',thumb,'/fd','SHA256','/tr',tsa,'/td','SHA256',path)
+            '/sha1',thumb,'/fd','SHA256','/tr',tsa,'/td','SHA256',path,timeout=120)
         verify(path)
     return sign,verify,thumb
 
@@ -82,10 +86,10 @@ def release(args):
         package(archive,installer)
         run(sys.executable,Path('tests/setup.py').resolve(),cwd=out)
         sign(installer)
-        run(sys.executable,Path('tests/setup.py').resolve(),cwd=out)
+        run(sys.executable,Path('tests/setup.py').resolve(),'--signed',cwd=out)
         (out/'release.json').write_text(json.dumps(dict(version=version,mode=args.mode,
             certificateFingerprint=identity,timestamped=not args.offline),indent=2))
-        lines=[hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.name for f in sorted(out.iterdir())]
+        lines=[sha256_file(f)+'  '+f.name for f in sorted(out.iterdir())]
         (out/'SHA256SUMS.txt').write_text('\n'.join(lines)+'\n',encoding='ascii')
         out.rename(target)
     print('Verified:',target)

@@ -33,17 +33,25 @@ export function toggle(tasks,t,now,id){
 }
 export function quickParse(text,now=Date.now()){
  const result={name:text,times:[]}
- const owner=text.match(/(?:請|找|提醒|@)\s*([a-zA-Z][\w.-]*|[\u4e00-\u9fff]{2,4}(?=確認|回覆|處理|提供))/)
+ const owner=text.match(/(?:請|找|提醒|(?<![\w.-])@)\s*([a-zA-Z][\w.-]*|[\u4e00-\u9fff]{2,4}(?=確認|回覆|處理|提供))/)
  if(owner){result.owner=owner[1];result.waiting=true}
  if(/重要|緊急|優先/.test(text))result.high=true
  const day=text.includes('後天')?2:text.includes('明天')?1:0
- const number=s=>/^\d+$/.test(s)?Number(s):s==='十'?10:s.startsWith('十')?10+'零一二三四五六七八九'.indexOf(s[1]):'零一二三四五六七八九'.indexOf(s)
- for(const match of text.replace(/中午(?![\d一二三四五六七八九十])/g,'中午12點').matchAll(/(早上|上午|中午|下午|晚上)?\s*(十[一二]|[一二三四五六七八九十]|\d{1,2})(?:點|:|：)(半|\d{1,2})?/g)){
-  let h=number(match[2]),m=match[3]==='半'?30:Number(match[3]||0)
-  if(['中午','下午','晚上'].includes(match[1])&&h<12)h+=12
-  if(match[1]==='上午'&&h===12)h=0
-  if(h>23||m>59)continue
-  const d=new Date(now);d.setDate(d.getDate()+day);d.setHours(h,m,0,0)
+ const digits='零一二三四五六七八九'
+ const number=s=>{
+  if(/^\d+$/.test(s))return Number(s)
+  if(s==='兩')return 2
+  if(s==='十')return 10
+  if(s.startsWith('十'))return 10+digits.indexOf(s[1])
+  return digits.indexOf(s)
+ }
+ for(const match of text.replace(/中午(?![\d一二兩三四五六七八九十])/g,'中午12點').matchAll(/(早上|上午|中午|下午|晚上)?\s*(十[一二]|[一二兩三四五六七八九十]|\d{1,2})(?:點(半|\d{1,2})?|[:：](\d\d)(?!\d))/g)){
+  let h=number(match[2]),m=match[3]==='半'?30:Number(match[3]||match[4]||0),extraDay=0
+  if(match[1]==='晚上'&&h===12){h=0;extraDay=1}
+  else if(['中午','下午','晚上'].includes(match[1])&&h>=1&&h<12)h+=12
+  else if(['早上','上午'].includes(match[1])&&h===12)h=0
+  if(h<0||h>23||m>59)continue
+  const d=new Date(now);d.setDate(d.getDate()+day+extraDay);d.setHours(h,m,0,0)
   if(+d>now&&!result.times.includes(+d))result.times.push(+d)
  }
  result.times.sort((a,b)=>a-b)
@@ -81,7 +89,7 @@ export function readBackup(raw){
  check(presets.every(p=>string(p.name)&&Number.isInteger(p.a)&&Number.isInteger(p.b)&&p.a>p.b&&p.b>0))
  check(new Set(tasks.map(t=>t.id)).size===tasks.length)
  for(const t of tasks){
-  check(id(t.id)&&lists.some(l=>l.id===t.list)&&string(t.name,100)&&typeof t.done==='boolean')
+  check(id(t.id)&&lists.some(l=>l.id===t.list)&&string(t.name,100)&&t.name.trim().length>0&&typeof t.done==='boolean')
   check(Array.isArray(t.times)&&t.times.length<=3&&[...t.times,t.later,t.follow,t.completed,t.since,t.deadline].every(date))
   const times=t.times.filter(Boolean)
   check(times.every((x,i)=>!i||x>times[i-1]))
@@ -90,8 +98,8 @@ export function readBackup(raw){
   check(!t.cycle||Object.hasOwn(cycles,t.cycle))
   check(t.count==null||(Number.isInteger(t.count)&&t.count>0&&t.count<=3650))
   check(!t.anchor||(Number.isInteger(t.anchor)&&t.anchor>0&&t.anchor<=31))
-  check(!t.steps||(Array.isArray(t.steps)&&t.steps.every(s=>string(s.name,160))))
-  check(!t.history||(Array.isArray(t.history)&&t.history.every(h=>date(h.at)&&string(h.note))))
+  check(!t.steps||(Array.isArray(t.steps)&&t.steps.every(s=>s&&typeof s==='object'&&string(s.name,160)&&typeof s.done==='boolean')))
+  check(!t.history||(Array.isArray(t.history)&&t.history.every(h=>h&&typeof h==='object'&&date(h.at)&&string(h.note))))
  }
  return {lists,tasks,bundles,templates,presets,form:Number.isInteger(raw.form)?raw.form:null,outfit:typeof raw.outfit==="string"?raw.outfit:"auto",...(typeof raw.buddy==='string'?{buddy:raw.buddy}:{})}
 }

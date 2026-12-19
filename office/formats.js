@@ -33,7 +33,23 @@ function calendar(text){
   if(date.isDate){deadline+='T09:00';note='全天活動，預設 09:00'}
   else if(tz&&zones.has(tz)){date.zone=zones.get(tz);deadline=localText(date.toJSDate().getTime())}
   else if(tz){
-   const zone=({'Taipei Standard Time':'Asia/Taipei','China Standard Time':'Asia/Shanghai','Tokyo Standard Time':'Asia/Tokyo','Pacific Standard Time':'America/Los_Angeles','Eastern Standard Time':'America/New_York'})[tz]||tz
+   const zone=({
+    'Taipei Standard Time':'Asia/Taipei',
+    'China Standard Time':'Asia/Shanghai',
+    'Singapore Standard Time':'Asia/Singapore',
+    'Tokyo Standard Time':'Asia/Tokyo',
+    'Korea Standard Time':'Asia/Seoul',
+    'India Standard Time':'Asia/Kolkata',
+    'AUS Eastern Standard Time':'Australia/Sydney',
+    'Pacific Standard Time':'America/Los_Angeles',
+    'Mountain Standard Time':'America/Denver',
+    'Central Standard Time':'America/Chicago',
+    'Eastern Standard Time':'America/New_York',
+    'GMT Standard Time':'Europe/London',
+    'W. Europe Standard Time':'Europe/Berlin',
+    'Central Europe Standard Time':'Europe/Budapest',
+    'UTC':'UTC'
+   })[tz]||tz
    try{
     const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,dateStyle:'short',timeStyle:'short'})
     const target=Date.parse(deadline+'Z')

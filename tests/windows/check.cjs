@@ -34,7 +34,8 @@ async function run(){
  }
  const times=JSON.parse(fs.readFileSync(expected))
  const root=path.join(dir,'upgrade-backups')
- const folders=fs.readdirSync(root).filter(n=>n.startsWith('before-1.7.0-'))
+ const {version}=require('./Daylist/resources/app/package.json')
+ const folders=fs.readdirSync(root).filter(n=>n.startsWith('before-'+version+'-'))
  assert.equal(folders.length,1)
  const previous=read(path.join(root,folders[0]))
  check(previous,times)

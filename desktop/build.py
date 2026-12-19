@@ -2,8 +2,15 @@
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import sys,hashlib,struct,tempfile,subprocess
+KEEP_LOCALES={'locales/zh-TW.pak','locales/zh-CN.pak','locales/en-US.pak'}
+def sha256_file(path):
+ h=hashlib.sha256()
+ with Path(path).open('rb') as f:
+  while chunk:=f.read(65536):
+   h.update(chunk)
+ return h.hexdigest()
 def build(runtime,output,sign):
- if hashlib.sha256(runtime.read_bytes()).hexdigest()!='995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3':raise ValueError('Unexpected Electron runtime')
+ if sha256_file(runtime)!='995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3':raise ValueError('Unexpected Electron runtime')
  with ZipFile(runtime) as src,tempfile.TemporaryDirectory() as tmp:
   d=Path(tmp)
   src.extract('electron.exe',d)
@@ -13,14 +20,15 @@ def build(runtime,output,sign):
   sign(d/'Daylist.exe')
   with ZipFile(output,'w',ZIP_DEFLATED,compresslevel=6) as out:
    for item in src.namelist():
-    if item not in ['electron.exe','resources/default_app.asar']:
-     out.writestr('Daylist/'+item,src.read(item))
+    if item in ['electron.exe','resources/default_app.asar']:continue
+    if item.startswith('locales/') and item.endswith('.pak') and item not in KEEP_LOCALES:continue
+    out.writestr('Daylist/'+item,src.read(item))
    out.write(d/'Daylist.exe','Daylist/Daylist.exe')
    for f in [*Path('desktop').glob('*.cjs'),Path('desktop/package.json')]:
     out.write(f,'Daylist/resources/app/'+f.name)
    for f in Path('public').glob('*'):
     if not f.name.startswith('.') and f.name!='sw.js':
-     out.write(f,'Daylist/resources/app/'+str(f))
+     out.write(f,'Daylist/resources/app/'+f.as_posix())
    for f in ['Lucide-LICENSE','Windows.txt','Daylist-Example.xlsx']:
     out.write(f,'Daylist/'+f)
 

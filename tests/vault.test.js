@@ -15,5 +15,6 @@ test('Private sync isolates accounts and rejects concurrent overwrite',()=>{
  assert.equal(put(revision)[0],409)
  assert.deepEqual(v.exchange('alpha','GET')[1].data,data)
  assert.equal(v.exchange('bravo','GET')[1].data,null)
+ assert.equal(v.exchange('alpha','PUT','{bad json')[0],400)
  v.close()
 })

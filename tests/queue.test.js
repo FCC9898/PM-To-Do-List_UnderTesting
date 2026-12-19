@@ -58,3 +58,12 @@ test('網頁持續提醒每十分鐘重排，取消後停止',async()=>{
  assert.equal(n,2)
  q.close()
 })
+test('nextWake 無工作回傳 null，且全過期工作不留存裝置紀錄',async()=>{
+ const q=queue(':memory:',async()=>{})
+ assert.equal(q.nextWake(0),null)
+ q.update({sub,jobs:[{tag:'old',due:100,body:'past'}]},500)
+ assert.equal(q.nextWake(500),null)
+ q.update({sub,jobs:[{tag:'soon',due:5000,body:'hi'}]},1000)
+ assert.equal(q.nextWake(1000),4000)
+ q.close()
+})

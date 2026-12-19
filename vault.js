@@ -17,7 +17,9 @@ export function vault(file,accounts={}){
   const old=get.get(name)
   if(method==='GET')return [200,{revision:old?.revision||'',data:old?JSON.parse(old.body):null}]
   if(method!=='PUT')return [405,{}]
-  const {revision,data}=JSON.parse(raw)
+  let payload
+  try{payload=JSON.parse(raw)}catch{return [400,{}]}
+  const {revision,data}=payload||{}
   if(!Array.isArray(data?.tasks)||!Array.isArray(data.lists)||!data.lists.length||!Array.isArray(data.templates))return [400,{}]
   const next=randomUUID(),body=JSON.stringify(data)
   const result=revision===''?db.prepare('INSERT OR IGNORE INTO profiles VALUES(?,?,?)').run(name,next,body)

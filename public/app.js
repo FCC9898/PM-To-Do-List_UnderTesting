@@ -13,7 +13,10 @@ const desktop=window.daylistDesktop
 const initial=desktop?.load()
 const buddies={fox:'小狐',cat:'小貓',panda:'熊貓',bunny:'小兔',bear:'小熊',owl:'小鴞'}
 const buddyKey=()=>Object.hasOwn(buddies,state.buddy)?state.buddy:'fox'
-const state=(desktop?initial.data:JSON.parse(localStorage.getItem('daylist')))||{tasks:[],lists:['個人','工作','生活'].map((name,i)=>({name,id:uid(),color:colors[i]})),templates:['喝水','運動','買日用品'],enabled:false}
+function loadLocal(){
+ try{const raw=localStorage.getItem('daylist');return raw?JSON.parse(raw):null}catch{return null}
+}
+const state=(desktop?initial.data:loadLocal())||{tasks:[],lists:['個人','工作','生活'].map((name,i)=>({name,id:uid(),color:colors[i]})),templates:['喝水','運動','買日用品'],enabled:false}
 if(desktop){
  state.autoStart=initial.autoStart
  state.sound??=true
@@ -73,11 +76,11 @@ function render(){
   $('#dismiss').onclick=()=>{localStorage.setItem('briefClosed',dayKey);$('#brief').hidden=true}
  }
  const total=state.tasks.length,done=state.tasks.filter(t=>t.done).length
- $('#title').textContent=views[current]?.[1]||list(current).name
+ $('#title').textContent=views[current]?.[1]||list(current)?.name||''
  companion(done)
  $('#progress').textContent=`全部 ${total} 項　·　已完成 ${done} 項`
  $('#bar').style.width=(total?done/total*100:0)+'%'
- $('#chosen').textContent=list(chosen).name
+ $('#chosen').textContent=list(chosen)?.name||state.lists[0].name
  $('#alarm').textContent=draft.some(Boolean)?draft.filter(Boolean).length+' 階段提醒':'設定提醒'
  $('#chips').innerHTML=state.templates.map((s,i)=>`<button data-template="${i}">${esc(s)}</button>`).join('')||'<button data-action="templates">＋ 新增常用</button>'
  const q=$('#search').value.trim().toLowerCase()
@@ -88,7 +91,7 @@ function render(){
  $('#heading').textContent=(q?'搜尋結果':current==='done'?'已完成':'待處理')+' · '+tasks.length
  $('#sort span').textContent=byTime?'提醒時間':'新增順序'
  $('#tasks').innerHTML=tasks.map(t=>{
-  const l=list(t.list),times=t.times.filter(Boolean),d=next(t)
+  const l=list(t.list)||state.lists[0],times=t.times.filter(Boolean),d=next(t)
   return `<article class="row task ${t.done?'done':''}" data-id="${t.id}">
    <button class="tick" data-action="toggle" aria-label="${t.done?'還原待辦':'完成待辦'}">${t.done?icon('check'):''}</button>
    <button class="info" data-action="edit"><strong>${esc(t.name)}</strong>${details(t)}<small>${dot(l)} ${esc(l.name)}
@@ -113,13 +116,17 @@ $('#close').onclick=()=>dialog.close()
 function reminders(arr){
  return presets()+'<p>依時間先後設定，空白的階段不會提醒。使用裝置當地時間。</p>'+[0,1,2].map(i=>`<label for="r${i}">第 ${i+1} 階段 · ${['準備','跟進','最後提醒'][i]}</label><div class="row"><input type="datetime-local" id="r${i}" value="${local(arr[i])}">${btn('clear'+i,'x','清除第'+(i+1)+'階段')}</div>`).join('')+(!state.enabled?'<p>尚未開啟通知。請至「通知設定」啟用提醒。</p>':'')
 }
+function readDate(val){
+ if(!val)return null
+ const d=new Date(val).getTime()
+ if(!Number.isFinite(d)||d<=0||d>=253402300800000||local(d)!==val)throw Error('請選擇有效的日期及時間')
+ return d
+}
 function readTimes(old=[]){
  let prev=0
  return [0,1,2].map(i=>{
-  const val=$('#r'+i).value
-  if(!val)return null
-  const d=new Date(val).getTime()
-  if(!Number.isFinite(d)||local(d)!==val)throw Error('請選擇有效的日期及時間')
+  const d=readDate($('#r'+i).value)
+  if(d===null)return null
   if(d<=prev)throw Error('下一階段必須晚於前一階段')
   if(d<=Date.now()&&!old.includes(d))throw Error('請選擇未來的時間')
   prev=d
@@ -150,16 +157,16 @@ function manage(type,index=-1){
    const [removed]=arr.splice(i,1)
    if(groups&&removed.id===chosen)chosen=arr[0].id
    if(groups&&removed.id===current)current='all'
-   save();manage(type)
+   if(save()===false)return;manage(type)
   }
  }
 }
 function add(name){
  name=name.trim()
- if(!name)return toast('請輸入待辦名稱')
- if(draft.some(d=>d&&d<=Date.now()))return toast('提醒時間已過，請重新設定')
+ if(!name){toast('請輸入待辦名稱');return false}
+ if(draft.some(d=>d&&d<=Date.now())){toast('提醒時間已過，請重新設定');return false}
  const parsed=quickParse(name)
- if(!draft.length&&(parsed.times.length||parsed.owner||parsed.cycle))return edit({...parsed,list:chosen},true)
+ if(!draft.length&&(parsed.times.length||parsed.owner||parsed.cycle)){edit({...parsed,list:chosen},true);return true}
  const t={id:uid(),name,list:chosen,times:draft,done:false,created:Date.now()}
  state.tasks.unshift(t)
  if(!matches(t,current))current='all'
@@ -167,8 +174,9 @@ function add(name){
  if(t.times.some(Boolean)&&!state.enabled)toast('已儲存時間。請開啟通知設定以接收提醒')
  draft=[]
  save()
+ return true
 }
-$('#quick').onsubmit=e=>{e.preventDefault();add($('#task').value);if(!dialog.open)$('#task').value=''}
+$('#quick').onsubmit=e=>{e.preventDefault();if(add($('#task').value)&&!dialog.open)$('#task').value=''}
 $('#menu').onclick=()=>document.body.classList.add('open')
 $('#shade').onclick=()=>document.body.classList.remove('open')
 $('#sort').onclick=()=>{byTime=!byTime;render()}
@@ -211,7 +219,7 @@ document.addEventListener('click',e=>{
  }
 })
 function help(){
- if(desktop)return modal('日序 1.10.2 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
+ if(desktop)return modal('日序 1.10.3 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
  <p>提醒保存在這台電腦，不需連網。關閉或最小化視窗後，日序會留在右下角系統匣。按日序圖示即可開啟，按右鍵可完全結束。</p>
  <p>在鈴鐺設定中可測試通知、調整音效和登入時自動啟動。睡眠或關機期間無法準時通知，恢復執行後會補發未滿一小時的提醒。</p>
  <p>常用項目旁的鉛筆可以修改範本。點擊範本就會以所選分類和提醒時間加入待辦。</p>`)
@@ -407,14 +415,15 @@ function edit(t,fresh=false){
  ${t.history?.length?'<details><summary>追蹤紀錄</summary>'+t.history.map(h=>`<p>${fmt(h.at)} · ${esc(h.note)}</p>`).join('')+'</details>':''}
  ${!fresh&&t.waiting?'<p>從清單的時鐘按鈕可查看追蹤紀錄、產生催信草稿。</p>':''}`,()=>{
   const name=$('#name').value.trim(),times=readTimes(t.times),cycle=$('#cycle').value,owner=$('#owner').value.trim()
-  const waiting=$('#waiting').checked,follow=waiting&&$('#follow').value?+new Date($('#follow').value):null
+  const waiting=$('#waiting').checked,follow=waiting?readDate($('#follow').value):null
+  const deadline=readDate($('#deadline').value)
   const nag=$('#nag').checked
   if(!name)throw Error('請輸入待辦名稱')
   if(waiting&&!owner)throw Error('請填寫正在等待回覆的負責人')
   if(follow&&follow!==t.follow&&follow<=Date.now())throw Error('請設定未來的追蹤時間')
   if((cycle!=='none'||nag)&&!times.some(Boolean))throw Error('重複或持續提醒需要至少一個提醒時間')
   if(due(t)!==due({times}))delete t.anchor
-  Object.assign(t,{project:$('#project').value.trim(),status:$('#workStatus').value.trim(),nextStep:$('#nextStep').value.trim(),deadline:+new Date($('#deadline').value)||null,priority:$('#high').checked?'High':t.priority==='High'?'Medium':t.priority||'',name,list:$('#group').value,times,cycle,count:Number($('#count').value)||2,owner,waiting,follow,
+  Object.assign(t,{project:$('#project').value.trim(),status:$('#workStatus').value.trim(),nextStep:$('#nextStep').value.trim(),deadline,priority:$('#high').checked?'High':t.priority==='High'?'Medium':t.priority||'',name,list:$('#group').value,times,cycle,count:Number($('#count').value)||2,owner,waiting,follow,
    since:waiting&&t.waiting&&owner===t.owner&&t.since?t.since:waiting?Date.now():null,high:$('#high').checked,nag,ack:false,
    steps:Array.from(document.querySelectorAll('.step')).map(row=>({name:row.lastElementChild.value.trim(),done:row.firstElementChild.checked})).filter(s=>s.name)})
   if(fresh){
@@ -456,7 +465,7 @@ function later(t){
  $('#fields').onclick=e=>{
   const n=Number(e.target.dataset.delay)
   if(n||e.target.id==='ack'){
-   t.later=n?Date.now()+n*60000:null;t.ack=true;save();dialog.close()
+   t.later=n?Date.now()+n*60000:null;t.ack=true;if(save()===false)return;dialog.close()
    toast(n?'已延後至 '+fmt(t.later):'已確認，保留尚未到達的原始提醒')
   }
  }
@@ -469,7 +478,7 @@ function track(t){
  <label>下次追蹤<input type="datetime-local" id="nextFollow" value="${local(t.follow)}"></label>
  ${check('received','已收到回覆，停止追蹤',false)}
  ${(t.history||[]).map(h=>`<p>${fmt(h.at)} · ${esc(h.note)}</p>`).join('')}`,()=>{
-  const note=$('#note').value.trim(),received=$('#received').checked,next=+new Date($('#nextFollow').value)||null
+  const note=$('#note').value.trim(),received=$('#received').checked,next=received?null:readDate($('#nextFollow').value)
   if(!received&&next&&next!==t.follow&&next<=Date.now())throw Error('請選未來時間')
   if(note||received)(t.history??=[]).unshift({at:Date.now(),note:note||(received?'已回覆':'')})
   t.waiting=!received;t.follow=received?null:next;save()
@@ -548,17 +557,25 @@ document.addEventListener('click',e=>{
  if(b.dataset.view&&dialog.open)dialog.close()
 })
 function showAlarm(id){
+ if(document.querySelector('dialog[open]'))return
  if(id==='import')return $('.importLink').click()
- if(id==='quick'){if(!dialog.open)$('#task').focus();return}
+ if(id==='quick'){$('#task').focus();return}
  const t=state.tasks.find(t=>t.id===id&&!t.done)
- if(t&&!dialog.open)later(t)
+ if(t)later(t)
 }
 desktop?.onReminder?.(showAlarm)
 navigator.serviceWorker?.addEventListener('message',e=>showAlarm(e.data?.task))
 if(desktop&&!initial.data)save()
+let lastDay=local(Date.now()).slice(0,10)
 setInterval(()=>{
+ if(document.hidden)return
+ if(window.getSelection()?.toString()||$('#tasks').contains(document.activeElement))return
  render()
- if(dialog.open&&document.querySelector('[data-pet-tab="每日"][aria-pressed=true]'))$('#buddy').showPet('每日')
+ const dayKey=local(Date.now()).slice(0,10)
+ if(dayKey!==lastDay){
+  lastDay=dayKey
+  if(dialog.open&&document.querySelector('[data-pet-tab="每日"][aria-pressed=true]'))$('#buddy').showPet('每日')
+ }
 },60000)
 refresh()
 const fromReminder=location.hash.slice(1)
@@ -596,11 +613,9 @@ async function restore(file){
   if(file.size>4000000)throw Error('請選擇小於 4 MB 的日序 JSON 備份。')
   const backup=readBackup(JSON.parse(await file.text()))
   if(!confirm('將以備份中的 '+backup.tasks.length+' 項待辦和 '+backup.lists.length+' 個清單取代本機資料與排程。請先保存目前的備份。確定還原？'))return
-  const next={...state,...backup}
-  if(!desktop)localStorage.setItem('daylist',JSON.stringify({...next,pending:!!next.enabled}))
   Object.assign(state,backup)
   chosen=state.lists[0].id;current='all';draft=[];$('#search').value=''
-  save();dialog.close();toast('已還原本機資料')
+  if(save()===false)return;dialog.close();toast('已還原本機資料')
  }catch(e){$('#error').textContent='無法還原。'+e.message}
 }
 

@@ -13,7 +13,7 @@ def package(archive,output):
         png=Path('public/192.png').read_bytes()
         icon.write_bytes(struct.pack('<HHHBBBBHHII',0,1,1,192,192,0,0,1,32,len(png),22)+png)
         flag='/' if os.name=='nt' else '-'
-        subprocess.run(['makensis',flag+'V2',f'{flag}DVERSION={version}',f'{flag}DPAYLOAD={root}/Daylist',
+        subprocess.run(['makensis',flag+'V2',f'{flag}DVERSION={version}',f'{flag}DPAYLOAD={root / "Daylist"}',
                         f'{flag}DICON={icon}',f'{flag}DOUTPUT={output.resolve()}','desktop/setup.nsi'],check=True)
 
 if __name__=='__main__':

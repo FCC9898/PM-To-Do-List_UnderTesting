@@ -28,11 +28,12 @@ export function queue(path,send=webpush.sendNotification){
    db.prepare('DELETE FROM jobs WHERE id=?').run(id)
    db.prepare('DELETE FROM devices WHERE id=?').run(id)
    const add=db.prepare('INSERT INTO jobs VALUES(?,?,?,?,?,?)')
+   let added=0
    for(const {tag,due,body,repeat} of jobs){
     if(!/^[\w-]{1,80}$/.test(tag)||!Number.isSafeInteger(due)||typeof body!=='string'||body.length>200)throw Error('Invalid job')
-    if(due>now)add.run(id,tag,due,due,body,repeat===true?1:0)
+    if(due>now){add.run(id,tag,due,due,body,repeat===true?1:0);added++}
    }
-   if(jobs.length)db.prepare('INSERT INTO devices VALUES(?,?)').run(id,JSON.stringify(sub))
+   if(added)db.prepare('INSERT INTO devices VALUES(?,?)').run(id,JSON.stringify(sub))
    db.exec('COMMIT')
   }catch(e){db.exec('ROLLBACK');throw e}
  }
@@ -59,5 +60,10 @@ export function queue(path,send=webpush.sendNotification){
   }))
   db.exec('DELETE FROM devices WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE jobs.id=devices.id)')
  }
- return {publicKey,update,tick,close:()=>db.close()}
+ function nextWake(now=Date.now()){
+  const next=db.prepare('SELECT MIN(next) AS next FROM jobs').get()?.next
+  if(next==null)return null
+  return Math.min(2147483000,Math.max(100,next-now))
+ }
+ return {publicKey,update,tick,nextWake,close:()=>db.close()}
 }

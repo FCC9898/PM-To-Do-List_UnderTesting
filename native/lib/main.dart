@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
+import 'package:hotkey_manager/hotkey_manager.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import 'planner.dart';
@@ -145,12 +146,18 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     text.dispose();
     focus.dispose();
     alarms.timer?.cancel();
+    if (Platform.isWindows) hotKeyManager.unregisterAll();
+    db.db.close();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && Platform.isIOS && ready) sync();
+    if (state == AppLifecycleState.resumed &&
+        (Platform.isIOS || Platform.isWindows) &&
+        ready) {
+      sync();
+    }
   }
 
   void info(String message) {
@@ -204,7 +211,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     try {
       db.save(data);
     } catch (e) {
-      data = db.load()!;
+      try {
+        final reloaded = db.load();
+        if (reloaded != null) data = reloaded;
+      } catch (_) {}
       info('無法儲存：$e');
     }
     setState(() {});
@@ -294,127 +304,135 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final name = TextEditingController(text: db.get('$kind-name') ?? '');
     final secret = TextEditingController();
     final prompt = TextEditingController(text: text.text);
-    final action = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(ai ? 'AI 待辦草稿' : '跨裝置同步'),
-        content: SizedBox(
-          width: 420,
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              Text(
-                ai
-                    ? '只會把下方文字和本機時間送至你指定的模型。請確認服務可信，並在儲存前核對草稿。'
-                    : '使用自架日序伺服器。上傳會送出完整清單、追蹤紀錄和範本，下載會取代本機資料。請先備份。',
-              ),
-              TextField(
-                controller: url,
-                decoration: InputDecoration(
-                  labelText: ai ? '完整 chat/completions 網址' : '日序伺服器網址（含 /sync）',
-                ),
-              ),
-              TextField(
-                controller: name,
-                decoration: InputDecoration(labelText: ai ? '模型名稱' : '帳號'),
-              ),
-              TextField(
-                controller: secret,
-                obscureText: true,
-                autocorrect: false,
-                enableSuggestions: false,
-                decoration: const InputDecoration(labelText: '存取金鑰（不儲存）'),
-              ),
-              if (ai)
-                TextField(
-                  controller: prompt,
-                  maxLines: 3,
-                  maxLength: 500,
-                  decoration: const InputDecoration(labelText: '要解析的待辦文字'),
-                ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('取消'),
-          ),
-          if (!ai)
-            TextButton(
-              onPressed: () => Navigator.pop(c, 'GET'),
-              child: const Text('下載'),
-            ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, ai ? 'POST' : 'PUT'),
-            child: Text(ai ? '送出並解析' : '上傳'),
-          ),
-        ],
-      ),
-    );
-    if (action == null || !mounted) return;
-    final endpoint = url.text.trim(),
-        user = name.text.trim(),
-        token = secret.text.trim();
-    secret.clear();
-    if (endpoint.isEmpty ||
-        user.isEmpty ||
-        (!ai && token.length < 32) ||
-        ai && prompt.text.trim().isEmpty) {
-      info('請完整填寫資料');
-      return;
-    }
-    final key = 'revision:$endpoint:$user';
     try {
-      if (ai) {
-        final draft = await suggest(
-          endpoint,
-          token,
-          user,
-          prompt.text,
-          lists.first['id'],
-        );
-        if (!mounted) return;
-        db.put('model-url', endpoint);
-        db.put('model-name', user);
-        await edit(draft: draft);
-      } else {
-        final response = await request(
-          endpoint,
-          action,
-          token,
-          user: user,
-          body: action == 'PUT'
-              ? {'revision': db.get(key) ?? '', 'data': data}
-              : null,
-        );
-        if (!mounted) return;
-        final revision = response['revision'];
-        if (revision is! String) throw const FormatException('非日序同步服務');
-        if (action == 'GET') {
-          if (response['data'] == null) {
-            info('尚無遠端資料');
-            return;
-          }
-          final restored = readBackup(jsonEncode(response['data']));
-          if (!await confirm('以遠端的 ${restored['tasks'].length} 項待辦取代本機內容？')) {
-            return;
-          }
-          db.save(restored);
-          data = restored;
-          view = '全部待辦';
-          setState(() {});
-          sync();
-        }
-        db.put(key, revision);
-        db.put('sync-url', endpoint);
-        db.put('sync-name', user);
-        info(action == 'GET' ? '已下載並更新本機清單' : '已上傳目前清單');
+      final action = await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(ai ? 'AI 待辦草稿' : '跨裝置同步'),
+          content: SizedBox(
+            width: 420,
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                Text(
+                  ai
+                      ? '只會把下方文字和本機時間送至你指定的模型。請確認服務可信，並在儲存前核對草稿。'
+                      : '使用自架日序伺服器。上傳會送出完整清單、追蹤紀錄和範本，下載會取代本機資料。請先備份。',
+                ),
+                TextField(
+                  controller: url,
+                  decoration: InputDecoration(
+                    labelText: ai ? '完整 chat/completions 網址' : '日序伺服器網址（含 /sync）',
+                  ),
+                ),
+                TextField(
+                  controller: name,
+                  decoration: InputDecoration(labelText: ai ? '模型名稱' : '帳號'),
+                ),
+                TextField(
+                  controller: secret,
+                  obscureText: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: const InputDecoration(labelText: '存取金鑰（不儲存）'),
+                ),
+                if (ai)
+                  TextField(
+                    controller: prompt,
+                    maxLines: 3,
+                    maxLength: 500,
+                    decoration: const InputDecoration(labelText: '要解析的待辦文字'),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('取消'),
+            ),
+            if (!ai)
+              TextButton(
+                onPressed: () => Navigator.pop(c, 'GET'),
+                child: const Text('下載'),
+              ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, ai ? 'POST' : 'PUT'),
+              child: Text(ai ? '送出並解析' : '上傳'),
+            ),
+          ],
+        ),
+      );
+      if (action == null || !mounted) return;
+      final endpoint = url.text.trim(),
+          user = name.text.trim(),
+          token = secret.text.trim(),
+          promptText = prompt.text;
+      secret.clear();
+      if (endpoint.isEmpty ||
+          user.isEmpty ||
+          (!ai && token.length < 32) ||
+          ai && promptText.trim().isEmpty) {
+        info('請完整填寫資料');
+        return;
       }
-    } on StateError catch (e) {
-      info(e.message);
-    } catch (_) {
-      info('操作失敗，請確認連線、網址、授權和回應格式');
+      final key = 'revision:$endpoint:$user';
+      try {
+        if (ai) {
+          final draft = await suggest(
+            endpoint,
+            token,
+            user,
+            promptText,
+            lists.first['id'],
+          );
+          if (!mounted) return;
+          db.put('model-url', endpoint);
+          db.put('model-name', user);
+          await edit(draft: draft);
+        } else {
+          final response = await request(
+            endpoint,
+            action,
+            token,
+            user: user,
+            body: action == 'PUT'
+                ? {'revision': db.get(key) ?? '', 'data': data}
+                : null,
+          );
+          if (!mounted) return;
+          final revision = response['revision'];
+          if (revision is! String) throw const FormatException('非日序同步服務');
+          if (action == 'GET') {
+            if (response['data'] == null) {
+              info('尚無遠端資料');
+              return;
+            }
+            final restored = readBackup(jsonEncode(response['data']));
+            if (!await confirm('以遠端的 ${restored['tasks'].length} 項待辦取代本機內容？')) {
+              return;
+            }
+            db.save(restored);
+            data = restored;
+            view = '全部待辦';
+            setState(() {});
+            sync();
+          }
+          db.put(key, revision);
+          db.put('sync-url', endpoint);
+          db.put('sync-name', user);
+          info(action == 'GET' ? '已下載並更新本機清單' : '已上傳目前清單');
+        }
+      } on StateError catch (e) {
+        info(e.message);
+      } catch (_) {
+        info('操作失敗，請確認連線、網址、授權和回應格式');
+      }
+    } finally {
+      url.dispose();
+      name.dispose();
+      secret.dispose();
+      prompt.dispose();
     }
   }
 
@@ -688,62 +706,67 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   Future<void> manage(String kind) async {
     final input = TextEditingController(), steps = TextEditingController();
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(
-          {'lists': '新增清單', 'templates': '新增常用', 'bundles': '新增工作範本'}[kind]!,
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: input,
-                maxLength: kind == 'bundles' ? 60 : 24,
-                decoration: const InputDecoration(labelText: '名稱'),
-              ),
-              if (kind == 'bundles')
+    try {
+      final result = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(
+            {'lists': '新增清單', 'templates': '新增常用', 'bundles': '新增工作範本'}[kind]!,
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 TextField(
-                  controller: steps,
-                  minLines: 4,
-                  maxLines: 8,
-                  decoration: const InputDecoration(labelText: '每行一項子任務'),
+                  controller: input,
+                  maxLength: kind == 'bundles' ? 60 : 24,
+                  decoration: const InputDecoration(labelText: '名稱'),
                 ),
-            ],
+                if (kind == 'bundles')
+                  TextField(
+                    controller: steps,
+                    minLines: 4,
+                    maxLines: 8,
+                    decoration: const InputDecoration(labelText: '每行一項子任務'),
+                  ),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('新增'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('新增'),
-          ),
-        ],
-      ),
-    );
-    final name = input.text.trim();
-    if (result != true || name.isEmpty) return;
-    final items = steps.text
-        .split('\n')
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
-    if (kind == 'bundles' && items.isEmpty) {
-      info('請輸入子任務');
-      return;
+      );
+      final name = input.text.trim();
+      if (result != true || name.isEmpty) return;
+      final items = steps.text
+          .split('\n')
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+      if (kind == 'bundles' && items.isEmpty) {
+        info('請輸入子任務');
+        return;
+      }
+      data[kind].add(
+        kind == 'lists'
+            ? {'name': name, 'id': uid(), 'color': '#107867'}
+            : kind == 'bundles'
+            ? {'name': name, 'steps': items}
+            : name,
+      );
+      save();
+    } finally {
+      input.dispose();
+      steps.dispose();
     }
-    data[kind].add(
-      kind == 'lists'
-          ? {'name': name, 'id': uid(), 'color': '#107867'}
-          : kind == 'bundles'
-          ? {'name': name, 'steps': items}
-          : name,
-    );
-    save();
   }
 
   void report() {

@@ -48,3 +48,22 @@ test('failed backup blocks update',t=>{
  fs.writeFileSync(path.join(dir,'daylist.json'),JSON.stringify(data))
  assert.throws(()=>snapshot(dir))
 })
+test('snapshot uses package version prefix and prunes backups beyond 5',t=>{
+ const dir=folder(t)
+ const {version}=JSON.parse(fs.readFileSync('desktop/package.json','utf8'))
+ const store=openStore(dir)
+ store.save(data);store.close()
+ const root=path.join(dir,'upgrade-backups')
+ fs.mkdirSync(root,{recursive:true})
+ for(let i=0;i<7;i++){
+  const old=path.join(root,'before-1.0.'+i+'-old')
+  fs.mkdirSync(old)
+  const ts=new Date(Date.now()-(10-i)*60000)
+  fs.utimesSync(old,ts,ts)
+ }
+ const created=snapshot(dir)
+ assert.ok(path.basename(created).startsWith('before-'+version+'-'))
+ const remaining=fs.readdirSync(root).filter(n=>n.startsWith('before-'))
+ assert.equal(remaining.length,5)
+ assert.ok(remaining.includes(path.basename(created)))
+})

@@ -14,6 +14,17 @@ function read(db){
  else if(db.prepare('SELECT count(*) AS n FROM backups').get().n)throw Error('缺少目前清單')
  return raw
 }
+function prune(root,keep=5){
+ try{
+  const dirs=fs.readdirSync(root,{withFileTypes:true})
+   .filter(d=>d.isDirectory()&&d.name.startsWith('before-'))
+   .map(d=>{const p=path.join(root,d.name);return {p,t:fs.statSync(p).mtimeMs}})
+   .sort((a,b)=>b.t-a.t)
+  for(const {p} of dirs.slice(keep)){
+   try{fs.rmSync(p,{recursive:true,force:true})}catch{}
+  }
+ }catch{}
+}
 // V1.7 retains the V1.6 schema. Never replace the live database during setup.
 function snapshot(dir){
  const entries=fs.readdirSync(dir)
@@ -24,7 +35,8 @@ function snapshot(dir){
  if(!hasDB&&!hasJSON)return
  const root=path.join(dir,'upgrade-backups')
  fs.mkdirSync(root,{recursive:true})
- const dest=fs.mkdtempSync(path.join(root,'before-1.10.2-'))
+ const {version}=require('./package.json')
+ const dest=fs.mkdtempSync(path.join(root,'before-'+version+'-'))
  if(hasDB){
   if(!fs.statSync(sql).size)throw Error('資料庫為空檔')
   const db=new DatabaseSync(sql,{readOnly:true})
@@ -36,7 +48,7 @@ function snapshot(dir){
    try{
     if(read(copy)!==raw)throw Error('快照驗證失敗')
    }finally{copy.close()}
-   if(raw!==undefined)return dest
+   if(raw!==undefined){prune(root);return dest}
   }finally{db.close()}
  }
  if(hasJSON){
@@ -44,6 +56,7 @@ function snapshot(dir){
   fs.copyFileSync(json,file)
   validate(JSON.parse(fs.readFileSync(file,'utf8')))
  }
+ prune(root)
  return dest
 }
 module.exports={snapshot}

@@ -8,9 +8,10 @@ let installing=process.argv.includes('--installed')
 const id='Daylist.Desktop.Reminders'
 const icon=path.join(__dirname,'public','192.png')
 const file=path.join(app.getPath('userData'),'daylist.json')
-let win,tray,quitting=false,data,store,timer,releaseTimer,mini=false,pending
+let win,tray,quitting=false,data,store,timer,releaseTimer,mini=false,pending,winReady=false,crashCount=0,crashWindow=0
 const live=new Set()
 app.setAppUserModelId(id)
+app.disableHardwareAcceleration()
 protocol.registerSchemesAsPrivileged([{scheme:'daylist',privileges:{standard:true,secure:true,supportFetchAPI:true}}])
 function persist(next){
  store.save(next)
@@ -20,6 +21,7 @@ function open(action){
  clearTimeout(releaseTimer)
  if(typeof action==='string')pending=action
  if(!win||win.isDestroyed())return buildWindow()
+ if(!winReady)return
  if(!win.webContents.isLoading()&&pending){win.webContents.send('reminder',pending);pending=null}
  if(win.isMinimized())win.restore()
  win.show()
@@ -30,25 +32,42 @@ function notify(body,sound,taskId){
  const balloon=()=>tray.displayBalloon({title,content:body,icon,noSound:!sound})
  if(!Notification.isSupported())return balloon()
  try{
+  if(live.size>32){const oldest=live.values().next().value;live.delete(oldest)}
   const item=new Notification({title,body,icon,silent:!sound})
+  const expire=setTimeout(()=>live.delete(item),600000)
+  expire.unref?.()
+  const cleanup=()=>{clearTimeout(expire);live.delete(item)}
   live.add(item)
   item.on('click',()=>{open(taskId)})
-  item.once('failed',()=>{live.delete(item);balloon()})
-  item.once('close',()=>live.delete(item))
+  item.once('failed',()=>{cleanup();balloon()})
+  item.once('close',cleanup)
   item.show()
  }catch{balloon()}
 }
-function tick(){
+function sameSent(a={},b={}){
+ const ka=Object.keys(a),kb=Object.keys(b)
+ if(ka.length!==kb.length)return false
+ return ka.every(k=>Boolean(a[k])===Boolean(b[k]))
+}
+function scheduleWake(now){
  clearTimeout(timer)
  if(!data)return
  tray.setToolTip('日序 · '+data.tasks.filter(t=>!t.done).length+' 項待辦')
- const delay=nextWake(data,Date.now())
+ const delay=nextWake(data,now)
  if(delay!==null)timer=setTimeout(tick,delay)
- const {sent,alerts}=collect(data,Date.now())
- if(JSON.stringify(sent)!==JSON.stringify(data.sent)){
+}
+function deliver(alerts){
+ for(const a of alerts)notify(a.name+' · '+['準備','跟進','最後提醒','延後提醒','追蹤回覆'][a.stage-1],data.sound,a.id)
+}
+function tick(){
+ if(!data)return
+ const now=Date.now()
+ const {sent,alerts}=collect(data,now)
+ if(!sameSent(sent,data.sent)){
   try{persist({...data,sent})}catch{data.sent=sent;notify('無法寫入紀錄，重啟後提醒可能重複。',false)}
  }
- for(const a of alerts)notify(a.name+' · '+['準備','跟進','最後提醒','延後提醒','追蹤回覆'][a.stage-1],data.sound,a.id)
+ scheduleWake(now)
+ deliver(alerts)
 }
 const login={path:process.execPath,args:['--tray']}
 function startup(value){
@@ -56,12 +75,19 @@ function startup(value){
  return app.getLoginItemSettings(login).openAtLogin
 }
 function buildWindow(){
+ winReady=false
  win=new BrowserWindow({width:1120,height:820,minWidth:400,minHeight:520,icon,show:false,
   backgroundColor:'#fafbf8',webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}})
  win.removeMenu()
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
  win.webContents.on('will-navigate',e=>e.preventDefault())
- win.webContents.on('render-process-gone',()=>{if(!quitting)win.reload()})
+ win.webContents.on('render-process-gone',()=>{
+  if(quitting||!win||win.isDestroyed())return
+  const now=Date.now()
+  if(now-crashWindow>60000){crashWindow=now;crashCount=0}
+  if(++crashCount<=3)win.reload()
+  else win.destroy()
+ })
  function hide(){
   win.hide()
   clearTimeout(releaseTimer)
@@ -74,19 +100,21 @@ function buildWindow(){
  }
  win.on('close',e=>{if(!quitting){e.preventDefault();hide()}})
  win.on('minimize',hide)
- win.on('closed',()=>{win=null})
+ win.on('closed',()=>{win=null;winReady=false})
  win.webContents.once('did-finish-load',()=>{
   if(installing){
    installing=false
+   let warn=''
    try{
     if(!shortcut())throw Error('無法建立開始功能表捷徑')
     const expected=data?.autoStart??true
-    if(startup(expected)!==expected)dialog.showErrorBox('登入啟動設定','請在 Windows 啟動應用程式確認日序的權限。')
+    if(startup(expected)!==expected)warn='請在 Windows 啟動應用程式確認日序的權限。'
     fs.writeFileSync(path.join(path.dirname(process.execPath),'started.ok'),'1')
+    if(warn)dialog.showErrorBox('登入啟動設定',warn)
    }catch(err){dialog.showErrorBox('安裝未完成',err.message)}
   }
   if(pending){win.webContents.send('reminder',pending);pending=null}})
- win.once('ready-to-show',()=>{if(mini){win.setSize(440,620);win.setAlwaysOnTop(true)}open()})
+ win.once('ready-to-show',()=>{winReady=true;if(mini){win.setSize(440,620);win.setAlwaysOnTop(true)}open()})
  win.loadURL('daylist://app/')
 }
 function shortcut(){
@@ -103,7 +131,7 @@ async function start(){
  })
  fs.mkdirSync(path.dirname(file),{recursive:true})
  store=openStore(path.dirname(file));data=store.load()
- if(!installing)shortcut()
+ if(!installing){try{shortcut()}catch{}}
  tray=new Tray(icon)
  tray.setToolTip('日序 Daylist')
  tray.on('click',open)
@@ -121,16 +149,21 @@ async function start(){
   {type:'separator'},
   {label:'結束日序並停止提醒',click:()=>app.quit()}
  ]))
- const autoStart=installing?(data?.autoStart??true):
+ let autoStart=installing?(data?.autoStart??true):
   data?app.getLoginItemSettings(login).openAtLogin:startup(true)
+ if(!installing&&data&&!autoStart&&data.autoStart===true&&app.getLoginItemSettings().openAtLogin)autoStart=startup(true)
  if(data)data.autoStart=autoStart
  ipcMain.on('load',e=>{e.returnValue={data,autoStart:data?.autoStart??autoStart}})
  ipcMain.on('save',(e,next)=>{
   try{
    if(next.autoStart!==(data?.autoStart??autoStart)&&startup(next.autoStart)!==next.autoStart)
     throw Error('無法變更自動啟動，請檢查 Windows 啟動應用程式設定。')
-   persist(update(data,next,Date.now()))
-   tick()
+   const now=Date.now()
+   const updated=update(data,next,now)
+   const {sent,alerts}=collect(updated,now)
+   persist({...updated,sent})
+   scheduleWake(now)
+   deliver(alerts)
    e.returnValue=''
   }catch(err){e.returnValue='儲存失敗，請檢查磁碟空間與啟動設定。'+err.message}
  })
@@ -141,7 +174,7 @@ async function start(){
  if(!process.argv.includes('--tray')||!data)buildWindow()
  tick()
  powerMonitor.on('resume',tick)
- app.on('will-quit',()=>{clearTimeout(timer);globalShortcut.unregisterAll();store.close()})
+ app.on('will-quit',()=>{clearTimeout(timer);clearTimeout(releaseTimer);globalShortcut.unregisterAll();store?.close()})
 }
 const checking=process.argv.includes('--check-upgrade')
 if(!app.requestSingleInstanceLock())app.exit(checking?16:0)

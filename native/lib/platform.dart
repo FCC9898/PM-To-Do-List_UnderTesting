@@ -179,31 +179,34 @@ class Reminders {
 
   void arm(RowData data, int revision) {
     if (waiting.isEmpty || revision != serial) return;
-    timer = Timer(
-      Duration(milliseconds: (waiting.first.at - now()).clamp(0, 2147483000)),
-      () async {
-        final at = now();
-        for (final a in waiting.where(
-          (a) => a.at <= at && at - a.at < 3600000,
-        )) {
-          if (serial != revision) return;
-          try {
-            await plugin.show(
-              id: (a.task + a.at.toString()).hashCode & 0x7fffffff,
-              title: a.label,
-              body: a.title,
-              notificationDetails: details,
-              payload: a.task,
-            );
-          } catch (e) {
-            stderr.writeln(e);
-          }
+    final delay = (waiting.first.at - now()).clamp(0, 60000);
+    timer = Timer(Duration(milliseconds: delay), () async {
+      final at = now();
+      final dueNow = waiting
+          .where((a) => a.at <= at && at - a.at < 3600000)
+          .toList();
+      if (dueNow.isEmpty && waiting.first.at > at) {
+        if (revision == serial) arm(data, revision);
+        return;
+      }
+      for (final a in dueNow) {
+        if (serial != revision) return;
+        try {
+          await plugin.show(
+            id: (a.task + a.at.toString()).hashCode & 0x7fffffff,
+            title: a.label,
+            body: a.title,
+            notificationDetails: details,
+            payload: a.task,
+          );
+        } catch (e) {
+          stderr.writeln(e);
         }
-        if (revision == serial) {
-          waiting = plan(data, at);
-          arm(data, revision);
-        }
-      },
-    );
+      }
+      if (revision == serial) {
+        waiting = plan(data, at);
+        arm(data, revision);
+      }
+    });
   }
 }

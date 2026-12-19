@@ -92,6 +92,21 @@ Section
  MessageBox MB_OK "無法確認新版是否已啟動。請檢查日序視窗及系統匣，原始資料未刪除。"
  Abort
  ready:
+ ReadRegStr $5 HKCU "${KEY}" "Path"
+ ReadRegStr $6 HKCU "${KEY}" "PrevPath"
+ StrCmp $6 "" skipClean
+ StrCmp $6 "$INSTDIR" skipClean
+ StrCmp $6 "$5" skipClean
+ StrCpy $7 "$LOCALAPPDATA\Programs\Daylist\"
+ StrLen $8 $7
+ StrCpy $9 $6 $8
+ StrCmp $9 $7 0 skipClean
+ RMDir /r "$6"
+ skipClean:
+ StrCmp $5 "" writeMeta
+ StrCmp $5 "$INSTDIR" writeMeta
+ WriteRegStr HKCU "${KEY}" "PrevPath" "$5"
+ writeMeta:
  WriteRegStr HKCU "${KEY}" "Version" "${VERSION}"
  WriteRegStr HKCU "${KEY}" "Path" "$INSTDIR"
  Goto done

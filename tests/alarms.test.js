@@ -29,3 +29,15 @@ test('停用、移除及改期均不會送出舊提醒',()=>{
  assert.equal(collect(moved,30000).alerts.length,0)
  assert.equal(collect(moved,40000).alerts.length,1)
 })
+test('update 不污染原 sent，且重啟通知或還原 nag 任務不補發過期持續提醒',()=>{
+ const base={id:'nag1',name:'急件',times:[10000],done:false,nag:true,ack:false}
+ const before={enabled:false,tasks:[base],sent:{}}
+ const beforeSnap=structuredClone(before.sent)
+ const reenabled=update(before,{enabled:true,tasks:[base]},1210000)
+ assert.deepEqual(before.sent,beforeSnap)
+ assert.equal(collect(reenabled,1210000).alerts.length,0)
+ assert.equal(collect(reenabled,1810000).alerts.length,1)
+ const doneBefore={enabled:true,tasks:[{...base,done:true}],sent:{}}
+ const restored=update(doneBefore,{enabled:true,tasks:[{...base,done:false}]},1210000)
+ assert.equal(collect(restored,1210000).alerts.length,0)
+})

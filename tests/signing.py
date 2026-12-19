@@ -7,6 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'desktop'))
 import release
 import dev_identity
 import io
+import tempfile
 from types import SimpleNamespace
 
 class Signing(unittest.TestCase):
@@ -24,8 +25,11 @@ class Signing(unittest.TestCase):
                 sign,_,_=release.windows(mode)
                 sign(path)
                 self.assertEqual(run.call_args_list[0].args,('signtool','sign','/s','My','/sm','/sha1',thumb,'/fd','SHA256','/tr','https://example.org/time','/td','SHA256',path))
+                self.assertEqual(run.call_args_list[0].kwargs.get('timeout'),120)
                 self.assertEqual(run.call_args_list[1].args,('signtool','verify','/pa','/tw','/v',path))
+                self.assertEqual(run.call_args_list[1].kwargs.get('timeout'),120)
                 self.assertEqual(run.call_args_list[2].kwargs['env']['EXPECTED_SIGNER'],thumb)
+                self.assertEqual(run.call_args_list[2].kwargs.get('timeout'),120)
                 run.side_effect=RuntimeError('timestamp failure')
                 with self.assertRaises(RuntimeError):
                     sign(path)
@@ -47,6 +51,36 @@ class Signing(unittest.TestCase):
         for mode in ['company','commercial']:
             with self.assertRaises(ValueError):
                 release.release(SimpleNamespace(mode=mode,offline=True))
+
+    def test_dev_init_cleans_up_on_keychain_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home=Path(tmp)/'signing'
+            key=home/'development.key'
+            cert=home/'development.crt'
+            def fake_openssl(cmd,**kwargs):
+                Path(cmd[cmd.index('-keyout')+1]).write_bytes(b'-----BEGIN ENCRYPTED PRIVATE KEY-----\nfake')
+                Path(cmd[cmd.index('-out')+1]).write_bytes(b'fake-cert')
+            with patch.object(dev_identity,'HOME',home),patch.object(dev_identity,'KEY',key),patch.object(dev_identity,'CERT',cert), \
+                 patch.object(dev_identity.subprocess,'run',side_effect=fake_openssl), \
+                 patch.object(dev_identity,'password',side_effect=RuntimeError('keychain failed')):
+                with self.assertRaises(RuntimeError):
+                    dev_identity.init()
+            self.assertEqual(list(home.iterdir()),[])
+
+    def test_check_private_validates_key_and_permissions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home=Path(tmp)/'signing'
+            home.mkdir(mode=0o700)
+            key=home/'development.key'
+            with patch.object(dev_identity,'HOME',home),patch.object(dev_identity,'KEY',key):
+                with self.assertRaises(FileNotFoundError):
+                    dev_identity.check_private()
+                key.write_bytes(b'secret')
+                os.chmod(key,0o644)
+                with self.assertRaises(PermissionError):
+                    dev_identity.check_private()
+                os.chmod(key,0o600)
+                dev_identity.check_private()
 
 if __name__=='__main__':
     unittest.main()

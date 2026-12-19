@@ -21,13 +21,25 @@ function collect(data,now){
  return {sent,alerts:alerts.sort((a,b)=>a.time-b.time)}
 }
 function update(before,after,now){
- const data={...after,sent:before?.sent||{}}
+ const active=new Set(after.tasks.filter(t=>!t.done).map(t=>t.id))
+ const sent={}
+ for(const [k,v] of Object.entries(before?.sent||{})){
+  if(v&&active.has(k.replace(/-\d+-\d+$/,'')))sent[k]=v
+ }
+ const data={...after,sent}
  // Restoring a task or re-enabling alerts only schedules future stages.
  for(const task of data.tasks){
+  if(task.done)continue
   const previous=before?.tasks.find(x=>x.id===task.id)
+  const last=task.times.filter(Boolean).at(-1)
   stages(task).forEach((time,i)=>{
-   if(time&&time<=now&&(!before?.enabled||previous?.done||(!previous||time!==stages(previous)[i])))
+   if(time&&time<=now&&(!before?.enabled||previous?.done||!previous||time!==stages(previous)[i])){
     data.sent[task.id+'-'+i+'-'+time]=true
+    if(task.nag&&!task.ack&&i<3&&time===last){
+     const shifted=time+Math.floor((now-time)/600000)*600000
+     data.sent[task.id+'-'+i+'-'+shifted]=true
+    }
+   }
   })
  }
  return data
