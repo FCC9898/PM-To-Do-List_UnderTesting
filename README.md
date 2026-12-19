@@ -1,5 +1,14 @@
 # 日序 Daylist
 
+## 1.5 工程版本
+
+- [Windows 過渡版](Windows.txt) 保留既有功能，增加 SQLite、自動遷移、每日快照、到期喚醒、快捷鍵、置頂小視窗和閒置時釋放介面。已封裝的 ZIP 為此版本。
+- [Flutter 原生預覽版](native/README.md) 提供 Windows 與 iOS 共用的待辦、語音、SQLite、原生通知、選用的私有同步和 AI 草稿。Flutter 專案與原版的資料透過 JSON 交換。建置流程在 .github/workflows/native.yml。
+- 本機 Git 主分支為 main。v1.4.0 保留原版，v1.5.0-preview.1 是本次開發快照。使用 git log --oneline --decorate 查看變更。資料庫、個人設定、相依套件及編譯檔不入庫。Git 歷史無法還原待辦，請另存 JSON。
+- 自架同步只供 Flutter 預覽版手動操作。不會自動傳輸既有待辦。
+
+## 既有網頁版
+
 繁體中文待辦清單，採用可安裝的 PWA。每個瀏覽器或主畫面應用程式獨立儲存待辦、分類、常用範本和提醒時間。沒有帳號，也沒有跨裝置同步。建議先安裝，再於安裝好的應用程式內輸入資料。
 
 ## 1.4 工作管理功能
