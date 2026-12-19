@@ -1,5 +1,5 @@
 import {installCenter} from './center.js'
-import {readBackup,alerts,schedule,cycles,due,overdue,rank,daysWaiting,toggle,quickParse} from './workflow.js'
+import {growth,readBackup,alerts,schedule,cycles,due,overdue,rank,daysWaiting,toggle,quickParse} from './workflow.js'
 import icons from './icons.js'
 const $=s=>document.querySelector(s)
 const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[n]}</svg>`
@@ -38,7 +38,7 @@ function toast(msg){
 function save(){
  if(desktop){
   const error=desktop.save(state)
-  if(error){alert(error);location.reload();return}
+  if(error){alert(error);location.reload();return false}
   refresh()
   return
  }
@@ -72,6 +72,7 @@ function render(){
  }
  const total=state.tasks.length,done=state.tasks.filter(t=>t.done).length
  $('#title').textContent=views[current]?.[1]||list(current).name
+ companion(done)
  $('#progress').textContent=`全部 ${total} 項　·　已完成 ${done} 項`
  $('#bar').style.width=(total?done/total*100:0)+'%'
  $('#chosen').textContent=list(chosen).name
@@ -208,7 +209,7 @@ document.addEventListener('click',e=>{
  }
 })
 function help(){
- if(desktop)return modal('日序 1.7 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
+ if(desktop)return modal('日序 1.8 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
  <p>提醒保存在這台電腦，不需連網。關閉或最小化視窗後，日序會留在右下角系統匣。按日序圖示即可開啟，按右鍵可完全結束。</p>
  <p>在鈴鐺設定中可測試通知、調整音效和登入時自動啟動。睡眠或關機期間無法準時通知，恢復執行後會補發未滿一小時的提醒。</p>
  <p>常用項目旁的鉛筆可以修改範本。點擊範本就會以所選分類和提醒時間加入待辦。</p>`)
@@ -431,7 +432,13 @@ function edit(t,fresh=false){
 }
 function finish(t){
  if(!t.done&&t.steps?.some(s=>!s.done)&&!confirm('還有未完成的子任務，確定完成整項待辦？'))return
- try{toggle(state.tasks,t,Date.now(),uid());save();dialog.close()}
+ try{
+  toggle(state.tasks,t,Date.now(),uid())
+  if(save()===false)return
+  dialog.close()
+  const {level,xp,remaining}=growth(state.tasks.filter(x=>x.done).length)
+  toast(!t.done?'已還原待辦 · −10 XP':xp===0?'升級了！小狐達到 Lv. '+level+' · +10 XP':'+10 XP · 再完成 '+remaining+' 項就升級')
+ }
  catch(e){alert(e.message)}
 }
 function later(t){
@@ -604,3 +611,28 @@ installCenter({state,esc,toast,chosen:()=>chosen,desktop,mode:value=>{
  }catch(e){state.tasks=prev;throw e}
  current='all';$('#search').value='';refresh()
 }})
+
+function companion(done){
+ const {level,xp,remaining,stage}=growth(done)
+ const names=['湖畔小狐','綠巾小狐','星徽小狐','皇冠小狐']
+ const face=`<svg class="fox" viewBox="0 0 100 98" aria-hidden="true">
+ <ellipse cx="51" cy="89" rx="39" ry="6" fill="#184c48" opacity=".2"/>
+ <path fill="#c66229" d="M56 84Q84 93 94 60Q70 51 64 72Z"/>
+ <path fill="#fff1d9" d="M94 60Q83 55 77 61L80 66L75 69L87 73Z"/>
+ <path fill="#ec893a" d="M26 83Q23 58 46 55Q68 54 68 84Q65 93 47 88Q24 93 26 83"/>
+ <ellipse cx="47" cy="78" rx="11" ry="10" fill="#fff4df"/>
+ <path fill="#ef8c3a" d="M14 46Q9 33 14 13Q17 7 35 24Q45 21 57 24Q76 6 79 14Q84 31 78 45L84 51Q76 69 46 69Q16 68 8 51Z"/>
+ <path fill="#923f2b" d="M18 35L18 19L30 29ZM63 29L75 19L75 35Z"/>
+ <path fill="#fff3dd" d="M9 51Q31 39 46 54Q60 39 83 51Q74 69 46 69Q20 69 9 51"/>
+ <g fill="#462e26"><ellipse cx="30" cy="44" rx="3" ry="4"/><ellipse cx="62" cy="44" rx="3" ry="4"/><path d="M41 51Q46 48 51 51Q46 60 41 51"/></g>
+ <path d="M38 56Q42 61 46 56Q50 61 54 56" fill="none" stroke="#693b2d" stroke-width="1.7"/>
+ <path stroke="#f89876" stroke-width="4" stroke-linecap="round" d="M22 51h5m38 0h5"/>
+ ${stage>=1?'<path fill="#087969" d="M24 63Q47 72 68 63L67 71L78 80L63 81L58 73Q38 76 24 70Z"/>':''}
+ ${stage>=2?'<path fill="#ffd35b" d="M46 63l3 5 6 1-5 4 1 6-5-3-6 3 1-6-4-4 6-1Z"/>':''}
+ ${stage>=3?'<path fill="#ffce45" stroke="#bd732c" stroke-width="1.3" d="M33 24L29 9L40 15L46 3L52 15L63 9L59 24Z"/>':''}</svg>`
+ $('#buddy').innerHTML=face+`<span class="xp"><b>Lv. ${level}　${names[stage]}</b><span class="xpTrack"><span style="width:${xp/30*100}%"></span></span>${xp} / 30 XP</span>`
+ $('#buddy').onclick=()=>modal('角色成長',`<div class="portrait">${face}<strong>Lv. ${level} · ${names[stage]}</strong>已完成 ${done} 項　累積 ${done*10} XP</div>
+ <p>再完成 ${remaining} 項就升到 Lv. ${level+1}${stage<3?'，解鎖「'+names[stage+1]+'」':''}。</p>
+ <div class="milestones">${names.map((name,i)=>`<span class="${i<=stage?'earned':''}">Lv. ${i+1}　${name}　${i<=stage?'✓':'完成 '+i*3+' 項'}</span>`).join('')}</div>
+ <p>每項已完成待辦算 10 XP，每 30 XP 升一級。達到皇冠後仍可繼續升級。所有清單共用進度，包含舊紀錄與匯入的已完成項目。還原或刪除已完成待辦會扣回經驗值。</p>`)
+}

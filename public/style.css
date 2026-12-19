@@ -200,3 +200,20 @@ summary{cursor:pointer;font-weight:600}
  #date{font-size:12px}
  header button{padding:6px}
 }
+
+.hero{position:relative}
+#buddy{position:absolute;right:5%;bottom:10%;flex-direction:column;gap:0;padding:0;border-radius:16px}
+#buddy:hover{background:transparent}
+.fox{width:98px;height:96px;filter:drop-shadow(0 3px 3px #264c4520);transition:transform .22s}
+#buddy:hover .fox{transform:translateY(-4px)}
+.xp{display:grid;gap:4px;padding:8px 13px 6px;border-radius:13px;background:#fffef4f7;color:#385e53;font:600 11px/1.2 system-ui;box-shadow:0 4px 12px #1a574622}
+.xp b{font-size:13px;color:#174c41}
+.xpTrack{height:5px;border-radius:8px;background:#e2e8d9;overflow:hidden}
+.xpTrack span{display:block;height:100%;background:#de842e;border-radius:8px}
+.portrait{display:grid;justify-items:center;background:#e4f4ec;padding:10px 0 16px;border-radius:18px;gap:5px;font-size:13px}
+.portrait strong{font-size:18px}
+.milestones{display:grid;gap:5px;font-size:14px}
+.milestones span{background:#f5f5f2;border-radius:9px;padding:8px;color:#57675e}
+.milestones .earned{background:#e4f4ec;color:#126452;font-weight:600}
+@media(max-width:620px){#buddy{right:3%;bottom:8%}#buddy .fox{width:72px;height:70px}.xp{padding:6px 8px 5px;font-size:10px}.xp b{font-size:11px}.hero h1{max-width:57%}#progress{font-size:12px;max-width:58%}}
+@media(prefers-reduced-motion:reduce){#buddy:hover .fox{transform:none}}

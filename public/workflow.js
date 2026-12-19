@@ -95,3 +95,8 @@ export function readBackup(raw){
  }
  return {lists,tasks,bundles,templates,presets}
 }
+
+export function growth(done){
+ const level=1+Math.floor(done/3)
+ return {level,xp:10*(done%3),remaining:3-done%3,stage:Math.min(3,level-1)}
+}
