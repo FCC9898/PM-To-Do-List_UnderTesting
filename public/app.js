@@ -483,6 +483,13 @@ function summary(){
  <h3>建議先處理</h3>${tasks.slice(0,3).map(t=>`<button type="button" class="suggest" data-id="${t.id}" data-action="edit">${esc(t.name)}<small>${overdue(t)?'已逾期 · 確認進度':t.waiting?'跟進 '+esc(t.owner):t.high?'重要事項':due(t)?'最後提醒 '+fmt(due(t)):'安排下一步'}</small></button>`).join('')||'<p>目前沒有待辦。</p>'}
  <p>依逾期、重要性、等待天數與最後提醒排序。</p>
  <div class="wrap"><button type="button" data-action="weekly">本週報告</button><button type="button" id="export">匯出備份</button><button type="button" id="restore">還原備份</button><input type="file" hidden id="backup" accept=".json,application/json"></div>`)
+ if(desktop?.backupDays){
+  const dates=desktop.backupDays()
+  if(dates.length){
+   $('#fields').insertAdjacentHTML('beforeend',`<label>本機每日快照<select id="restoreDay">${dates.map(d=>'<option>'+esc(d)+'</option>').join('')}</select></label><button type="button" id="snapshot">從快照還原</button>`)
+   $('#snapshot').onclick=()=>restore(new Blob([desktop.backupData($('#restoreDay').value)]))
+  }
+ }
  $('#restore').onclick=()=>$('#backup').click()
  $('#backup').onchange=e=>restore(e.target.files[0])
  $('#export').onclick=()=>{
@@ -514,6 +521,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.view&&dialog.open)dialog.close()
 })
 function showAlarm(id){
+ if(id==='quick'){if(!dialog.open)$('#task').focus();return}
  const t=state.tasks.find(t=>t.id===id&&!t.done)
  if(t&&!dialog.open)later(t)
 }

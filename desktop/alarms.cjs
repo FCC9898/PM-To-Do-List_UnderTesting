@@ -33,3 +33,15 @@ function update(before,after,now){
  return data
 }
 module.exports={collect,update}
+function nextWake(data,now){
+ if(!data?.enabled)return null
+ let next=Infinity
+ for(const task of data.tasks){
+  if(task.done)continue
+  for(const d of stages(task))if(d>now)next=Math.min(next,d)
+  const end=task.times.filter(Boolean).at(-1)
+  if(task.nag&&!task.ack&&end&&end<=now)next=Math.min(next,end+(Math.floor((now-end)/600000)+1)*600000)
+ }
+ return Number.isFinite(next)?Math.min(2147483000,Math.max(1,next-now)):null
+}
+module.exports.nextWake=nextWake

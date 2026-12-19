@@ -1,22 +1,25 @@
-const {app,Tray,Menu,BrowserWindow,Notification,ipcMain,powerMonitor,protocol,net,shell,dialog}=require('electron')
+const {app,globalShortcut,Tray,Menu,BrowserWindow,Notification,ipcMain,powerMonitor,protocol,net,shell,dialog}=require('electron')
 const fs=require('node:fs')
 const path=require('node:path')
 const {pathToFileURL}=require('node:url')
-const {collect,update}=require('./alarms.cjs')
+const {openStore}=require('./store.cjs')
+const {collect,update,nextWake}=require('./alarms.cjs')
 const id='Daylist.Desktop.Reminders'
 const icon=path.join(__dirname,'public','192.png')
 const file=path.join(app.getPath('userData'),'daylist.json')
-let win,tray,quitting=false,data
+let win,tray,quitting=false,data,store,timer,releaseTimer,mini=false,pending
 const live=new Set()
 app.setAppUserModelId(id)
 protocol.registerSchemesAsPrivileged([{scheme:'daylist',privileges:{standard:true,secure:true,supportFetchAPI:true}}])
 function persist(next){
- fs.writeFileSync(file+'.tmp',JSON.stringify(next))
- fs.renameSync(file+'.tmp',file)
+ store.save(next)
  data=next
 }
-function open(){
- if(!win)return
+function open(action){
+ clearTimeout(releaseTimer)
+ if(typeof action==='string')pending=action
+ if(!win||win.isDestroyed())return buildWindow()
+ if(!win.webContents.isLoading()&&pending){win.webContents.send('reminder',pending);pending=null}
  if(win.isMinimized())win.restore()
  win.show()
  win.focus()
@@ -28,14 +31,18 @@ function notify(body,sound,taskId){
  try{
   const item=new Notification({title,body,icon,silent:!sound})
   live.add(item)
-  item.on('click',()=>{open();if(taskId)win.webContents.send('reminder',taskId)})
+  item.on('click',()=>{open(taskId)})
   item.once('failed',()=>{live.delete(item);balloon()})
   item.once('close',()=>live.delete(item))
   item.show()
  }catch{balloon()}
 }
 function tick(){
+ clearTimeout(timer)
  if(!data)return
+ tray.setToolTip('日序 · '+data.tasks.filter(t=>!t.done).length+' 項待辦')
+ const delay=nextWake(data,Date.now())
+ if(delay!==null)timer=setTimeout(tick,delay)
  const {sent,alerts}=collect(data,Date.now())
  if(JSON.stringify(sent)!==JSON.stringify(data.sent)){
   try{persist({...data,sent})}catch{data.sent=sent;notify('無法寫入紀錄，重啟後提醒可能重複。',false)}
@@ -54,9 +61,21 @@ function buildWindow(){
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
  win.webContents.on('will-navigate',e=>e.preventDefault())
  win.webContents.on('render-process-gone',()=>{if(!quitting)win.reload()})
- win.on('close',e=>{if(!quitting){e.preventDefault();win.hide()}})
- win.on('minimize',()=>win.hide())
- win.once('ready-to-show',()=>{if(!process.argv.includes('--tray'))open()})
+ function hide(){
+  win.hide()
+  clearTimeout(releaseTimer)
+  releaseTimer=setTimeout(async()=>{
+   if(!win||win.isVisible()||win.isDestroyed())return
+   const current=win
+   const dirty=await current.webContents.executeJavaScript("Boolean(document.querySelector('dialog[open]') || document.querySelector('#task')?.value || document.querySelector('#alarm')?.textContent!=='設定提醒')").catch(()=>true)
+   if(!dirty&&!current.isDestroyed()&&!current.isVisible())current.destroy()
+  },15000)
+ }
+ win.on('close',e=>{if(!quitting){e.preventDefault();hide()}})
+ win.on('minimize',hide)
+ win.on('closed',()=>{win=null})
+ win.webContents.once('did-finish-load',()=>{if(pending){win.webContents.send('reminder',pending);pending=null}})
+ win.once('ready-to-show',()=>{if(mini){win.setSize(440,620);win.setAlwaysOnTop(true)}open()})
  win.loadURL('daylist://app/')
 }
 async function start(){
@@ -67,7 +86,7 @@ async function start(){
   return net.fetch(pathToFileURL(path.join(__dirname,'public',name)).href)
  })
  fs.mkdirSync(path.dirname(file),{recursive:true})
- if(fs.existsSync(file))data=JSON.parse(fs.readFileSync(file,'utf8'))
+ store=openStore(path.dirname(file));data=store.load()
  const programs=path.join(app.getPath('appData'),'Microsoft','Windows','Start Menu','Programs')
  fs.mkdirSync(programs,{recursive:true})
  shell.writeShortcutLink(path.join(programs,'日序 Daylist.lnk'),'create',{target:process.execPath,appUserModelId:id,icon:process.execPath,iconIndex:0})
@@ -77,6 +96,12 @@ async function start(){
  tray.on('balloon-click',open)
  tray.setContextMenu(Menu.buildFromTemplate([
   {label:'開啟日序',click:open},
+  {label:'快速新增',click:()=>open('quick')},
+  {label:'桌面便利貼',type:'checkbox',click:item=>{
+   mini=item.checked
+   if(win){win.setAlwaysOnTop(mini);win.setSize(...(mini?[440,620]:[1120,820]))}
+   open()
+  }},
   {label:'測試通知',click:()=>notify('這是測試通知',data?.sound!==false)},
   {type:'separator'},
   {label:'結束日序並停止提醒',click:()=>app.quit()}
@@ -94,14 +119,18 @@ async function start(){
   }catch(err){e.returnValue='儲存失敗，請檢查磁碟空間與啟動設定。'+err.message}
  })
  ipcMain.handle('test',(_,sound)=>notify('這是測試通知',sound))
- buildWindow()
+ ipcMain.on('backupDays',e=>{e.returnValue=store.days()})
+ ipcMain.on('backupData',(e,day)=>{e.returnValue=store.backup(day)||null})
+ globalShortcut.register('CommandOrControl+Shift+Space',()=>open('quick'))
+ if(!process.argv.includes('--tray')||!data)buildWindow()
  tick()
  powerMonitor.on('resume',tick)
- setInterval(tick,1000)
+ app.on('will-quit',()=>{clearTimeout(timer);globalShortcut.unregisterAll();store.close()})
 }
 if(!app.requestSingleInstanceLock())app.quit()
 else{
- app.on('second-instance',open)
+ app.on('window-all-closed',()=>{})
+ app.on('second-instance',()=>open())
  app.on('before-quit',()=>quitting=true)
  app.whenReady().then(start).catch(err=>{dialog.showErrorBox('日序無法啟動',err.message);app.quit()})
 }
