@@ -48,4 +48,12 @@ void main() {
     expect(parsed['tasks'].length, 2);
     expect(dt(due(parsed['tasks'][0])!).weekday, DateTime.monday);
   });
+  test('Backup supports PM blocked, blockerNote and slips fields', () {
+    final data = defaults();
+    data['tasks'].add(newTask('Blocked item', data['lists'][0]['id'])..addAll({'blocked': true, 'blockerNote': 'Waiting vendor', 'slips': 3}));
+    final parsed = readBackup(jsonEncode(data));
+    expect(parsed['tasks'][0]['blocked'], true);
+    expect(parsed['tasks'][0]['blockerNote'], 'Waiting vendor');
+    expect(parsed['tasks'][0]['slips'], 3);
+  });
 }

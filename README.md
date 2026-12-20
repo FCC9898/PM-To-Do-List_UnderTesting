@@ -1,5 +1,9 @@
 # 日序 Daylist
 
+## 1.12.0 PM 專案工作台
+
+新增專案健康度儀表板（RAG 紅黃綠燈與中英文狀態摘要）、延期次數（Slip Count）自動追蹤與警示（手動改期、批次順延與匯入更新皆自動紀錄）、卡關標記（Blocker）與升級語氣中英文催信、未來 14 天交期時間軸（標記交期密集日）、會議多行快速拆解、會議分享模式（`Ctrl+Shift+P` 隱藏個人清單與角色）、多維度篩選（專案 × 負責人 × 狀態）、開會檢核視圖，以及依專案篩選並依狀態上色的 Excel Action Item Tracker 匯出。
+
 ## 1.11.0 工作日排程、批次整理、負責人彙整、深色模式與標準解除安裝
 
 新增每個工作日重複與工作日延後選項、Windows 原生通知直接「延後 15 分／標記完成」按鈕、獨立輕量快速輸入列（`Ctrl+Shift+Space`）、非上班時段勿擾與每日晨間摘要、依負責人／專案彙整與中英文合併催信、批次整理與逾期一鍵順延、深色／淺色／跟隨系統主題、刪除 6 秒復原 Toast 與 7 天回收桶、週報清單／區間／Markdown／表格格式、任務連結或本機路徑捷徑，以及標準 Windows `Uninstall.exe` 解除安裝程式（移除時可保留個人待辦資料）。
@@ -44,7 +48,7 @@ Windows 桌面版和網頁版首頁可點小狐查看成長。所有清單的已
 2. 支援七個欄位 Project、Action Item、Owner、Deadline、Priority、Status、Next Step。Action Item 必填，日期格式使用 YYYY-MM-DD 或 YYYY-MM-DD HH:mm，單純日期採當地 17:00。Excel 使用第一張工作表。標為已完成的項目預設跳過。
 3. 同名同專案或有對應郵件、會議識別碼的項目預設不勾選。已完成任務不重開。明確選更新時，會沿用舊 ID、追蹤紀錄及子任務。若套用提醒，原有三階段會依匯入期限重設。
 4. Windows 和 Flutter 預設關閉日序的外部 AI 與語音連線。Flutter 公司模式也停用伺服器同步。PWA 如已啟用推播，需先連線取消推播才可開啟公司模式。此模式不會清除先前已傳送的資料，請按公司規範管理匯入與備份。
-5. Git 標籤 v1.11.0。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
+5. Git 標籤 v1.12.0。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
 
 ## 1.5 工程版本
 

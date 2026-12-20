@@ -90,6 +90,23 @@ export async function parseFile(file){
  return [normalizeRow({name:mail.subject,sender,source:ext.toUpperCase(),sourceId:mail.messageId?'mail:'+mail.messageId.replace(/[<>]/g,''):'',note:sender?'寄件人：'+sender:''})]
 }
 export function workbook(tasks){
- const data=[headings,...tasks.map(t=>[t.project,t.name,t.owner,t.deadline?localText(t.deadline).replace('T',' '):'',t.high?'High':t.priority,t.done?'Completed':t.waiting?'Waiting':t.status||'Open',t.nextStep])]
- return writeExcel(data.map((row,i)=>row.map(v=>({value:String(v||''),type:String,...(!i?{fontWeight:'bold',backgroundColor:'#107867',color:'#FFFFFF'}:{})}))),{sheet:'Daylist',columns:[18,42,20,24,14,20,52].map(width=>({width}))}).toBlob()
+ const now=Date.now()
+ const header=[...headings,'Blocked','Slips','Latest Update']
+ const rows=tasks.map(t=>{
+  const isLate=!t.done&&t.deadline&&t.deadline<=now
+  const style=t.done?{backgroundColor:'#EEF5F1',color:'#5A6B64'}
+   :(t.blocked||isLate)?{backgroundColor:'#FDECEC',color:'#9B2C2C'}
+   :t.waiting?{backgroundColor:'#FFF6E0',color:'#8A5300'}:{}
+  return {style,values:[
+   t.project,t.name,t.owner,t.deadline?localText(t.deadline).replace('T',' '):'',
+   t.high?'High':t.priority,t.done?'Completed':t.waiting?'Waiting':t.status||'Open',
+   t.nextStep,t.blocked?(t.blockerNote?'Blocked: '+t.blockerNote:'Blocked'):'',
+   t.slips?String(t.slips):'',t.history?.length?t.history[0].note:''
+  ]}
+ })
+ const sheet=[
+  header.map(v=>({value:v,type:String,fontWeight:'bold',backgroundColor:'#107867',color:'#FFFFFF'})),
+  ...rows.map(r=>r.values.map(v=>({value:String(v||''),type:String,...r.style})))
+ ]
+ return writeExcel(sheet,{sheet:'Daylist',columns:[18,42,20,24,14,20,52,24,10,40].map(width=>({width}))}).toBlob()
 }

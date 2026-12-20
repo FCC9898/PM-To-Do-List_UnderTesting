@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {toggle,alerts,quickParse,roll,readBackup,todayAt,nextWorkday,nextMonday,ownerGroups,projectGroups,ownerDigest,deferTask,pruneTrash,buildReport} from '../public/workflow.js'
+import {toggle,alerts,quickParse,roll,readBackup,todayAt,nextWorkday,nextMonday,ownerGroups,projectGroups,ownerDigest,deferTask,pruneTrash,buildReport,rank,recordSlip,projectHealth,projectSummaryText,lookahead,parseMeetingNotes} from '../public/workflow.js'
 import {collect,update} from '../desktop/alarms.cjs'
 test('語音範例辨認明天、負責人和三個時間',()=>{
  const r=quickParse('明天下午三點前請 Kevin 確認 BMC firmware 問題，早上九點先提醒我，中午再追蹤一次。',+new Date(2026,0,31,20))
@@ -125,4 +125,55 @@ test('readBackup 相容新欄位 link、theme、quiet、morning 與 trash',()=>{
  assert.equal(parsed.morning.time,'09:00')
  assert.equal(parsed.trash.length,1)
  assert.equal(parsed.tasks[0].link,'https://example.com')
+})
+test('PM 健康度 RAG、卡關優先排序、延期次數追蹤與升級催信',()=>{
+ const now=+new Date(2026,11,20,10,0)
+ const tasks=[
+  {id:'1',name:'卡關項',project:'Alpha',owner:'Kevin',blocked:true,blockerNote:'缺料',done:false,times:[],slips:0},
+  {id:'2',name:'已等待四天',project:'Beta',owner:'Amy',waiting:true,since:now-4*86400000,done:false,times:[]},
+  {id:'3',name:'健康項',project:'Gamma',owner:'Bob',done:false,times:[now+10*86400000]},
+  {id:'4',name:'完成項',project:'Alpha',done:true,times:[]}
+ ]
+ assert.ok(rank(tasks[0],now)>rank(tasks[1],now))
+ const health=projectHealth(tasks,now)
+ assert.deepEqual(health.map(h=>[h.project,h.rag]),[['Alpha','red'],['Beta','amber'],['Gamma','green']])
+ assert.match(projectSummaryText(tasks,'Alpha',now),/紅燈 \/ Red/)
+ assert.match(projectSummaryText(tasks,'Alpha',now),/缺料/)
+ const t={id:'s1',name:'交付',deadline:now,times:[now],done:false}
+ assert.equal(recordSlip(t,now,now+86400000,'等規格',now),true)
+ assert.equal(t.slips,1)
+ assert.match(t.history[0].note,/等規格/)
+ deferTask(t,now+3*86400000,'批次順延',now)
+ assert.equal(t.slips,2)
+ const escMail=ownerDigest([tasks[0]],'Kevin',now,{escalate:true})
+ assert.match(escMail,/升級追蹤 \/ Escalation/)
+ assert.match(escMail,/BLOCKED: 缺料/)
+})
+test('14 天交期時間軸與多行會議筆記快速拆解',()=>{
+ const now=+new Date(2026,11,20,10,0)
+ const tasks=[
+  {id:'late1',name:'逾期',done:false,times:[now-3600000]},
+  {id:'d1',name:'交件',done:false,times:[now+2*86400000]},
+  {id:'d2',name:'太遠',done:false,times:[now+20*86400000]}
+ ]
+ const view=lookahead(tasks,14,now)
+ assert.equal(view.overdueItems.length,1)
+ assert.equal(view.days.length,14)
+ assert.equal(view.days[2].items.length,1)
+ const notes=parseMeetingNotes('- [BMC] 明天下午兩點前請 Kevin 確認 Log\n2. 【Power】重要：確認樣機',now)
+ assert.equal(notes.length,2)
+ assert.equal(notes[0].project,'BMC')
+ assert.equal(notes[0].owner,'Kevin')
+ assert.equal(notes[0].times.length,1)
+ assert.equal(notes[1].project,'Power')
+ assert.equal(notes[1].high,true)
+})
+test('readBackup 支援 blocked、blockerNote 與 slips 欄位',()=>{
+ const listId='00000000-0000-0000-0000-000000000001'
+ const taskId='00000000-0000-0000-0000-000000000002'
+ const raw={lists:[{id:listId,name:'工作',color:'#107867'}],templates:[],bundles:[],presets:[],
+  tasks:[{id:taskId,list:listId,name:'阻擋中',done:false,times:[],blocked:true,blockerNote:'等客戶',slips:2}]}
+ const parsed=readBackup(raw)
+ assert.equal(parsed.tasks[0].blocked,true)
+ assert.equal(parsed.tasks[0].slips,2)
 })

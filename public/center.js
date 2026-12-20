@@ -49,6 +49,7 @@ export function installCenter({state,esc,commit,chosen,mode,desktop,toast}){
  function open(){
   if(document.querySelector('dialog[open]'))return false
   session++;document.body.classList.remove('open')
+  const projects=Array.from(new Set(state.tasks.map(t=>(t.project||'').trim()).filter(Boolean))).sort()
   dlg.innerHTML=`<div class="cap"><h2>Copilot 匯入中心</h2><button id="leave" aria-label="關閉匯入">✕</button></div>
    <section id="start">
    <div class="privacy"><label><input type="checkbox" id="company" ${state.company?'checked':''}>公司模式</label><span id="policy"></span></div>
@@ -60,7 +61,7 @@ export function installCenter({state,esc,commit,chosen,mode,desktop,toast}){
    <input type="file" hidden multiple id="officeFiles" accept=".eml,.msg,.ics,.xlsx,.csv,.tsv,.txt">
    <button id="dropzone">選擇或拖入檔案<span>MSG · EML · ICS · XLSX · CSV · TSV · TXT</span></button>
    <p>僅在本機解析。郵件只帶入主旨、寄件人與識別碼，不保存內文或附件。每檔上限 10 MB。</p>
-   <div class="cap"><button id="excelOut">匯出全部待辦 Excel</button><button class="primary" id="preview">預覽匯入</button></div>
+   <div class="cap"><div class="row" style="gap:6px"><select id="excelProject" aria-label="匯出專案範圍"><option value="all">全部專案</option>${projects.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('')}</select><button id="excelOut">匯出 Excel Tracker</button></div><button class="primary" id="preview">預覽匯入</button></div>
    </section><section id="review" hidden></section><div id="notice" role="status"></div>`
   $('#leave').onclick=close
   const policy=()=>$('#policy').textContent=state.company?'已停用日序的外部 AI、線上語音與雲端同步。'+(desktop?'本機提醒照常運作。':'網頁推播停用。'):'不會自動讀取信箱或剪貼簿。'+(!desktop&&state.enabled?'已開啟推播，提醒文字將傳送到排程伺服器。':'')
@@ -77,7 +78,11 @@ export function installCenter({state,esc,commit,chosen,mode,desktop,toast}){
   $('#preview').onclick=()=>run({text:$('#pasteArea').value})
   $('#officeFiles').onchange=e=>{files([...e.target.files]);e.target.value=''}
   $('#dropzone').onclick=()=>$('#officeFiles').click()
-  $('#excelOut').onclick=()=>run({exportRows:state.tasks.map(t=>({...t,deadline:t.deadline||t.times.filter(Boolean).at(-1)}))})
+  $('#excelOut').onclick=()=>{
+   const scope=$('#excelProject')?.value||'all'
+   const list=scope==='all'?state.tasks:state.tasks.filter(t=>(t.project||'').trim()===scope)
+   run({exportRows:list.map(t=>({...t,deadline:t.deadline||t.times.filter(Boolean).at(-1)})),exportCount:list.length,exportLabel:scope==='all'?'':scope+' '})
+  }
   dlg.showModal()
   $('#pasteArea').focus()
   return true
@@ -95,8 +100,9 @@ export function installCenter({state,esc,commit,chosen,mode,desktop,toast}){
    if(id!==session||!dlg.open)return
    if(result.blob){
     const a=document.createElement('a')
-    a.href=URL.createObjectURL(result.blob);a.download='Daylist-'+localText(Date.now()).slice(0,10)+'.xlsx';a.click()
-    setTimeout(()=>URL.revokeObjectURL(a.href),30000);say('已建立 Excel，包含 '+state.tasks.length+' 筆待辦。');return
+    const tag=data.exportLabel?data.exportLabel.trim().replace(/[^\w\u4e00-\u9fff-]+/g,'_')+'-':''
+    a.href=URL.createObjectURL(result.blob);a.download='Daylist-'+tag+localText(Date.now()).slice(0,10)+'.xlsx';a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);say('已建立 Excel Tracker，包含 '+(data.exportCount??state.tasks.length)+' 筆待辦。');return
    }
    rows=result.rows
    const flags=classify(rows,state.tasks)

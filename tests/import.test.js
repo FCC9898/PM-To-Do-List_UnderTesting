@@ -51,3 +51,15 @@ test('Excel round trip retains literal formula-like titles and Unicode',async()=
  assert.equal(r.owner,t.owner)
  assert.equal(parseDeadline(r.deadline),t.deadline)
 })
+test('Import deadline slip increments slips and exports PM columns without breaking round-trip',async()=>{
+ const old={id:'p1',name:'Spec',project:'BMC',deadline:parseDeadline('2099-05-01 12:00'),times:[],steps:[],history:[],list:'w',slips:0}
+ const row={...normalizeRow({name:'Spec',project:'BMC',deadline:'2099-05-10 12:00'}),selected:true,update:'p1'}
+ const res=makeTasks([row],[old],{list:'w',offsets:[0],at:parseDeadline('2026-01-01 00:00')})
+ assert.equal(res.tasks[0].slips,1)
+ assert.equal(res.tasks[0].history.length,1)
+ assert.equal(old.history.length,0)
+ const blob=await workbook([{...res.tasks[0],blocked:true,blockerNote:'等供應商'}])
+ const [parsed]=await parseFile(new File([blob],'tracker.xlsx'))
+ assert.equal(parsed.name,'Spec')
+ assert.equal(parsed.project,'BMC')
+})

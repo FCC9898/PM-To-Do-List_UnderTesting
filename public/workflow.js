@@ -4,7 +4,14 @@ export const schedule=t=>[...t.times.slice(0,3),...Array(Math.max(0,3-t.times.le
 export const overdue=(t,now=Date.now())=>!t.done&&[t.deadline||due(t),t.follow].some(x=>x&&x<=now)
 export const daysWaiting=(t,now=Date.now())=>Math.max(0,Math.floor((now-(t.since||now))/86400000))
 export function rank(t,now=Date.now()){
- return (overdue(t,now)?100:0)+(t.high?30:0)+(t.waiting?Math.min(20,daysWaiting(t,now)):0)
+ return (t.blocked?120:0)+(overdue(t,now)?100:0)+(t.high?30:0)+(t.waiting?Math.min(20,daysWaiting(t,now)):0)
+}
+const ymd=ms=>{const d=new Date(ms);return new Date(ms-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
+export function recordSlip(t,oldDeadline,newDeadline,reason='',now=Date.now()){
+ if(!oldDeadline||!newDeadline||newDeadline<=oldDeadline)return false
+ t.slips=(t.slips||0)+1
+ ;(t.history??=[]).unshift({at:now,note:`期限由 ${ymd(oldDeadline)} 延至 ${ymd(newDeadline)}`+(reason?`（${reason}）`:'')})
+ return true
 }
 export function roll(time,mode,count,anchor){
  const d=new Date(time)
@@ -59,7 +66,89 @@ export function projectGroups(tasks){
  }
  return Array.from(map.values()).sort((a,b)=>b.tasks.length-a.tasks.length)
 }
-export function ownerDigest(tasks,owner,now=Date.now()){
+export function projectHealth(tasks,now=Date.now()){
+ const map=new Map()
+ const soonLimit=now+48*3600000
+ for(const t of tasks){
+  const name=(t.project||'').trim()
+  if(!name)continue
+  const k=name.toLowerCase()
+  if(!map.has(k))map.set(k,{project:name,total:0,done:0,open:0,overdue:0,blocked:0,waiting:0,waiting3d:0,dueSoon:0,slips:0,nextMilestone:null,tasks:[]})
+  const g=map.get(k)
+  g.total++
+  if(t.done){g.done++;continue}
+  g.open++
+  g.tasks.push(t)
+  if(overdue(t,now))g.overdue++
+  if(t.blocked)g.blocked++
+  if(t.waiting){g.waiting++;if(daysWaiting(t,now)>=3)g.waiting3d++}
+  const end=t.deadline||due(t)||0
+  if(end>now&&end<=soonLimit)g.dueSoon++
+  if(end>now&&(g.nextMilestone===null||end<g.nextMilestone))g.nextMilestone=end
+  g.slips+=(t.slips||0)
+ }
+ const sev={red:0,amber:1,green:2}
+ return Array.from(map.values()).map(g=>{
+  g.rag=(g.overdue>0||g.blocked>0)?'red':(g.waiting3d>0||g.dueSoon>0||g.slips>=2)?'amber':'green'
+  return g
+ }).sort((a,b)=>sev[a.rag]-sev[b.rag]||b.open-a.open)
+}
+export function projectSummaryText(tasks,projectName,now=Date.now()){
+ const target=(projectName||'').trim().toLowerCase()
+ const g=projectHealth(tasks,now).find(x=>x.project.toLowerCase()===target)
+ if(!g)return ''
+ const ragLabel={red:'紅燈 / Red',amber:'黃燈 / Amber',green:'綠燈 / Green'}[g.rag]
+ const blocked=g.tasks.filter(t=>t.blocked)
+ const lateItems=g.tasks.filter(t=>overdue(t,now)&&!t.blocked)
+ const upcoming=g.tasks.filter(t=>!t.blocked&&!overdue(t,now)&&(t.deadline||due(t))).sort((a,b)=>(a.deadline||due(a))-(b.deadline||due(b))).slice(0,3)
+ const lines=[
+  `[${g.project}] 專案狀態摘要 / Status Summary`,
+  `健康燈號：${ragLabel}`,
+  `進度：已完成 ${g.done} / ${g.total} 項（待處理 ${g.open}、卡關 ${g.blocked}、逾期 ${g.overdue}、等待回覆 ${g.waiting}、累計延期 ${g.slips} 次）`,
+ ]
+ if(blocked.length)lines.push('卡關 / Blockers：\n'+blocked.map(t=>`• ${t.name}`+(t.owner?' — '+t.owner:'')+(t.blockerNote?'：'+t.blockerNote:'')).join('\n'))
+ if(lateItems.length)lines.push('逾期 / Overdue：\n'+lateItems.map(t=>`• ${t.name}`+(t.owner?' — '+t.owner:'')+(t.slips?`（延期 ${t.slips} 次）`:'')).join('\n'))
+ if(upcoming.length)lines.push('近期里程碑 / Upcoming：\n'+upcoming.map(t=>`• ${ymd(t.deadline||due(t))} · ${t.name}`+(t.owner?' — '+t.owner:'')).join('\n'))
+ return lines.join('\n')
+}
+export function lookahead(tasks,days=14,now=Date.now()){
+ const start=new Date(now);start.setHours(0,0,0,0)
+ const wk=['日','一','二','三','四','五','六']
+ const buckets=[]
+ const byKey=new Map()
+ for(let i=0;i<days;i++){
+  const d=new Date(+start);d.setDate(d.getDate()+i)
+  const key=ymd(+d)
+  const b={dayKey:key,dateLabel:`${d.getMonth()+1}/${d.getDate()}`,weekday:wk[d.getDay()],isWeekend:d.getDay()===0||d.getDay()===6,items:[]}
+  buckets.push(b);byKey.set(key,b)
+ }
+ const overdueItems=[]
+ for(const t of tasks){
+  if(t.done)continue
+  if(overdue(t,now)){overdueItems.push(t);continue}
+  const target=t.deadline||due(t)||t.follow||t.later||0
+  if(!target)continue
+  const b=byKey.get(ymd(target))
+  if(b)b.items.push({task:t,time:target})
+ }
+ for(const b of buckets)b.items.sort((a,b)=>a.time-b.time)
+ return {overdueItems:overdueItems.sort((a,b)=>rank(b,now)-rank(a,now)),days:buckets}
+}
+export function parseMeetingNotes(text,now=Date.now()){
+ const lines=String(text||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,50)
+ const out=[]
+ for(const raw of lines){
+  let line=raw.replace(/^[-*•·]\s+/,'').replace(/^\d+[.)、]\s+/,'').replace(/^\[[ xX]?\]\s+/,'').trim()
+  if(!line)continue
+  let project=''
+  const pm=line.match(/^[[【]([^\]】]{1,40})[\]】]\s*(.+)$/)
+  if(pm){project=pm[1].trim();line=pm[2].trim()}
+  const parsed=quickParse(line,now)
+  out.push({name:line.slice(0,100),project,owner:parsed.owner||'',waiting:!!parsed.waiting,high:!!parsed.high,times:parsed.times||[],cycle:parsed.cycle||'none',selected:true})
+ }
+ return out
+}
+export function ownerDigest(tasks,owner,now=Date.now(),{escalate=false}={}){
  const target=(owner||'').trim().toLowerCase()
  const items=tasks.filter(t=>!t.done&&(t.owner||'').trim().toLowerCase()===target)
   .sort((a,b)=>rank(b,now)-rank(a,now)||(due(a)||Infinity)-(due(b)||Infinity))
@@ -69,24 +158,34 @@ export function ownerDigest(tasks,owner,now=Date.now()){
  const zhLines=items.map((t,i)=>{
   const meta=[]
   if(t.project)meta.push(t.project)
+  if(t.blocked)meta.push('卡關'+(t.blockerNote?'：'+t.blockerNote:''))
   if(overdue(t,now))meta.push('已逾期')
   else if(t.deadline)meta.push('期限 '+fmtDay(t.deadline))
   if(t.waiting)meta.push('等待 '+daysWaiting(t,now)+' 天')
+  if(t.slips)meta.push('已延期 '+t.slips+' 次')
   if(t.nextStep)meta.push('下一步：'+t.nextStep)
+  if(escalate&&t.history?.length)meta.push('最新紀錄：'+t.history[0].note)
   return `${i+1}. ${t.name}`+(meta.length?'（'+meta.join(' · ')+'）':'')
  }).join('\n')
  const enLines=items.map((t,i)=>{
   const meta=[]
   if(t.project)meta.push(t.project)
+  if(t.blocked)meta.push('BLOCKED'+(t.blockerNote?': '+t.blockerNote:''))
   if(overdue(t,now))meta.push('Overdue')
   else if(t.deadline)meta.push('Due '+fmtDay(t.deadline))
   if(t.waiting)meta.push('Waiting '+daysWaiting(t,now)+'d')
+  if(t.slips)meta.push('Slipped x'+t.slips)
   if(t.nextStep)meta.push('Next: '+t.nextStep)
+  if(escalate&&t.history?.length)meta.push('Latest: '+t.history[0].note)
   return `${i+1}. ${t.name}`+(meta.length?' ('+meta.join(' · ')+')':'')
  }).join('\n')
+ if(escalate){
+  return `[升級追蹤 / Escalation] ${label} 您好，以下 ${items.length} 項事項已逾期／卡關或等待較久，影響專案時程，請優先確認解除阻塞計畫與明確完成時間，如需主管協調請直接告知，謝謝！\n${zhLines}\n\n[Escalation] Hi ${label}, the ${items.length} item(s) below are blocked, overdue, or waiting on feedback and are impacting the schedule. Please confirm an unblock plan and firm ETA today, or let me know if management support is needed. Thanks!\n${enLines}`
+ }
  return `${label} 您好，整理以下 ${items.length} 項需跟進的事項，再請更新目前進度、卡關點及預計完成時間，謝謝！\n${zhLines}\n\nHi ${label}, could you share the latest status, blockers, and ETA for the ${items.length} item(s) below? Thanks!\n${enLines}`
 }
-export function deferTask(t,targetMs){
+export function deferTask(t,targetMs,reason='批次順延',now=Date.now()){
+ const oldDeadline=t.deadline||due(t)||0
  if(t.deadline&&t.deadline<=targetMs)t.deadline=targetMs
  const times=(t.times||[]).slice(0,3)
  const lastIdx=times.reduce((acc,v,i)=>v?i:acc,-1)
@@ -112,6 +211,7 @@ export function deferTask(t,targetMs){
   t.later=targetMs
  }
  if(t.follow&&t.follow<=targetMs)t.follow=targetMs
+ if(t.deadline&&oldDeadline&&t.deadline>oldDeadline)recordSlip(t,oldDeadline,t.deadline,reason,now)
  t.ack=false
 }
 export function pruneTrash(trash=[],now=Date.now()){
@@ -239,6 +339,9 @@ export function readBackup(raw){
   check(times.every((x,i)=>!i||x>times[i-1]))
   for(const k of ['project','nextStep','priority','status','source','sourceId','sender'])check(t[k]==null||string(t[k],4000))
   check(t.link==null||string(t.link,500))
+  check(t.blocked==null||typeof t.blocked==='boolean')
+  check(t.blockerNote==null||string(t.blockerNote,200))
+  check(t.slips==null||(Number.isInteger(t.slips)&&t.slips>=0&&t.slips<=999))
   check(!t.owner||string(t.owner,50))
   check(!t.cycle||Object.hasOwn(cycles,t.cycle))
   check(t.count==null||(Number.isInteger(t.count)&&t.count>0&&t.count<=3650))

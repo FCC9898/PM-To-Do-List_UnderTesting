@@ -288,3 +288,40 @@ body.quickbar aside,body.quickbar main,body.quickbar #shade,body.quickbar dialog
 #quickbar>i{color:var(--green)}
 #quickbarInput{flex:1;border:0;outline:none;background:transparent;font-size:17px;padding:6px 0}
 #quickbarExpand{background:var(--soft);color:var(--ink)}
+/* PM v1.12 features */
+#filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 10px;margin-bottom:12px;font-size:13px}
+#filters select{width:auto;max-width:150px;padding:5px 8px;font-size:13px}
+#filters button{padding:5px 9px;background:var(--soft);font-size:13px}
+#filterBtn svg{width:16px;height:16px}
+#filterBtn[aria-pressed="true"]{background:var(--light);color:var(--green);font-weight:600}
+#presentBar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--active-bg);color:var(--active-ink);border:1px solid var(--green);border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:13px;font-weight:600}
+#presentBar select{width:auto;max-width:180px;padding:4px 8px;font-size:13px}
+#presentBar button{background:var(--green);color:#fff;padding:5px 10px;font-size:13px}
+body.presenting #buddy,body.presenting #brief,body.presenting .shortcuts,body.presenting [data-personal="1"],body.presenting aside .bottom{display:none!important}
+.rag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700}
+.rag.red{background:#fdecec;color:#a52828}
+.rag.amber{background:#fff4d9;color:#8a5300}
+.rag.green{background:#e3f3ec;color:#0e6c5a}
+[data-theme="dark"] .rag.red{background:#472222;color:#ff9c9c}
+[data-theme="dark"] .rag.amber{background:#423318;color:#ffd073}
+[data-theme="dark"] .rag.green{background:#183a31;color:#6fe2cb}
+.projBar{height:6px;background:var(--soft);border-radius:6px;overflow:hidden;margin:6px 0}
+.projFill{height:100%;background:var(--green);border-radius:6px}
+.timeline{display:grid;gap:8px;margin-top:10px}
+.dayRow{border:1px solid var(--border);border-radius:12px;padding:8px 10px;background:var(--bg)}
+.dayRow.weekend{opacity:.82}
+.dayRow.busy{border-color:#d16244}
+.dayRow .dayHead{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:4px}
+.dayRow .dayHead .busyBadge{color:#d16244;font-size:12px}
+.prepGroup{margin:10px 0}
+.prepGroup h4{margin:0 0 6px;font-size:14px;color:var(--green)}
+.meetingRow{display:flex;align-items:flex-start;gap:8px;border-bottom:1px solid var(--border);padding:8px 0;font-size:14px}
+.meetingRow input[type=checkbox]{appearance:auto;width:18px;height:18px;accent-color:var(--green);flex:none;margin-top:3px}
+.meetingRow div{flex:1;min-width:0}
+.meetingRow small{display:block;color:var(--muted)}
+.tags .amber{background:#fff4d9;color:#8a5300}
+[data-theme="dark"] .tags .amber{background:#423318;color:#ffd073}
+@media(max-width:620px){
+ .sectionActions{flex-wrap:wrap}
+ .sectionActions button{font-size:13px;padding:6px 8px}
+}

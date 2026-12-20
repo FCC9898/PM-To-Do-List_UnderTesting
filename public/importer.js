@@ -104,6 +104,10 @@ export function makeTasks(rows,existing,{list,offsets=[],hour='17:00',at=Date.no
    if(!t.waiting)t.follow=null
   }
   if(deadline){
+   if(old?.deadline&&deadline>old.deadline){
+    t.slips=(old.slips||0)+1
+    t.history=[{at,note:`期限由 ${localText(old.deadline).slice(0,10)} 延至 ${localText(deadline).slice(0,10)}（匯入更新）`},...(old.history||[])]
+   }
    t.deadline=deadline
    if(offsets.length){
     t.times=[null,null,null]

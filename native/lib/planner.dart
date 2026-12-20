@@ -116,9 +116,15 @@ RowData readBackup(String raw) {
       'priority',
       'status',
       'link',
+      'blockerNote',
     ]) {
       require(t[key] == null || t[key] is String);
     }
+    require(t['blocked'] == null || t['blocked'] is bool);
+    require(
+      t['slips'] == null ||
+          t['slips'] is int && t['slips'] >= 0 && t['slips'] <= 999,
+    );
     require(
       t['count'] == null ||
           t['count'] is int && t['count'] > 0 && t['count'] <= 3650,
