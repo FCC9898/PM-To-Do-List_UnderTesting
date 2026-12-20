@@ -142,8 +142,11 @@ function nextWake(data,now){
  const quiet=isQuiet(data,now)
  for(const task of data.tasks){
   if(task.done)continue
-  for(const d of stages(task))if(d>now)next=Math.min(next,d)
-  const end=task.times.filter(Boolean).at(-1)
+  const {times,later,follow}=task
+  for(let i=0;i<3;i++)if(times[i]>now)next=Math.min(next,times[i])
+  if(later>now)next=Math.min(next,later)
+  if(follow>now)next=Math.min(next,follow)
+  const end=times[2]||times[1]||times[0]
   if(task.nag&&!task.ack&&end&&end<=now){
    const candidate=end+(Math.floor((now-end)/600000)+1)*600000
    next=Math.min(next,quiet?nextQuietEnd(data,now):candidate)

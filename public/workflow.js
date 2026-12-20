@@ -1,5 +1,5 @@
 export const cycles={none:'不重複',workday:'每個工作日',day:'每天',week:'每週',month:'每月',custom:'自訂天數'}
-export const due=t=>t.times.filter(Boolean).at(-1)||0
+export const due=t=>t.times[2]||t.times[1]||t.times[0]||0
 export const schedule=t=>[...t.times.slice(0,3),...Array(Math.max(0,3-t.times.length)).fill(null),t.later,t.follow]
 export const overdue=(t,now=Date.now())=>!t.done&&[t.deadline||due(t),t.follow].some(x=>x&&x<=now)
 export const daysWaiting=(t,now=Date.now())=>Math.max(0,Math.floor((now-(t.since||now))/86400000))

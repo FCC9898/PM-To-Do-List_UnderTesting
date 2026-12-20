@@ -2,7 +2,7 @@
 
 ## 1.17–1.21　PM 助手與夥伴冒險
 
-Windows 使用 releases/1.21.0-dev 的完整安裝版，可由 1.16 直接升級。Windows 及網頁版共用工作助手和角色功能，Flutter 預覽版另行維護。
+Windows 使用 releases/1.21.1-dev 的完整安裝版，可由 1.16 直接升級。Windows 及網頁版共用工作助手和角色功能，Flutter 預覽版另行維護。
 
 - **1.17 企業安全模式**　在 Windows「安全與通知」手動啟用。日序的 Electron 視窗封鎖 HTTP、HTTPS、FTP 和 WebSocket 請求，停用開啟外部路徑、程式讀取剪貼簿、語音、全域快捷鍵及動畫，通知隱藏工作內容。可手動複製、貼上及匯出本機檔案。停用後保留公司模式。此設定不會更改作業系統防火牆或其他應用程式，不能代替 IT 審核。沒有連接 Outlook 信箱或自動寄信。
 - **1.17 工作助手**　首頁 PM 助手提供今日前三項、日報、明日到期、順延、催辦草稿、決策及後續待辦。催辦門檻預設為第 1、3、5、7 天。下班提醒預設關閉，於通知設定中選擇提醒時間。角色以本機規則產生對話。
@@ -152,3 +152,17 @@ EMAIL=owner@example.com
 執行 `npm ci`、`npx playwright install chromium webkit`、`npm test`。啟動 `npm start` 後另開終端執行 `npm run e2e`。測試使用模擬語音與推播訂閱，無法取代實機驗收。圖示授權見 Lucide-LICENSE。
 
 平台說明見 [Apple WebKit](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)、[Microsoft Edge](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/how-to/notifications-badges) 和 [MDN 語音辨識](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition)。
+
+## 1.21.1　效能修正
+
+搜尋只更新待辦區，PM 助手依頁籤計算。戰情每頁 15 個專案，展開時建立風險明細。甘特圖、催辦及決策每頁 40 筆。切換分頁前請先儲存風險規則。關閉對話框會清除內容與事件處理器。三階段排程直接讀取提醒欄位，資料格式不變。
+
+在含歷史標籤的 Git 工作目錄執行 `node tests/pm-performance.js` 及 `node tests/wake-performance.js`。前者使用 Playwright Chromium，陣列依序為回收後的 JS 堆積 MiB、頁面元素數。Mac 上 3,000 筆模擬資料、半數完成、每筆三階段提醒的單次比較如下。搜尋取 11 次中位數，頁籤計時含同步排版，未計入螢幕繪製。背景測試只測下次喚醒時間的計算。
+
+| 版本 | 首頁 JS MiB | 搜尋 ms | 角色 ms | 今日 ms | 戰情 ms | 甘特圖 ms | 關閉後元素數 | 排程 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1.16.0 | 3.10 | 12.2 | 13.1 | — | — | — | — | 0.0371 |
+| 1.21.0 | 3.14 | 13.0 | 12.9 | 4.5 | 4.8 | 11.2 | 7585 | 0.0352 |
+| 1.21.1 | 3.14 | 8.5 | 12.9 | 3.6 | 2.4 | 1.6 | 3059 | 0.0119 |
+
+Windows 實機尚待驗證。啟動 Daylist 後在公司政策允許下以 PowerShell 執行 `.\tests\windows\Measure-Daylist.ps1 -Seconds 60`，分別在相同資料下測首頁、反覆開關甘特圖與縮至系統匣後的閒置狀態。腳本每秒唯讀取樣所有 Daylist 程序。PrivateMiB 是私人配置量，工作集加總可能重複計入共用頁面，CPU 估計值可能漏計短暫程序。這些指標與瀏覽器 JS 堆積不同。

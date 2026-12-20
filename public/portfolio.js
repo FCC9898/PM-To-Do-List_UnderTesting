@@ -23,14 +23,14 @@ export function timeline(t,now=Date.now()){
  const first=Math.min(last,Math.max(0,index(t.created||now)))
  return {first,length:last-first+1}
 }
-export function portfolio({state,act,esc,edit,persist,tab}){
+export function portfolio({state,act,esc,edit,persist,tab,paginate,details}){
  const now=Date.now(),cfg=state.pm||{},points=cfg.weights||weights
  const open=state.tasks.filter(t=>!t.done)
  if(tab==='甘特圖'){
   const days=Array.from({length:14},(_,i)=>{const d=new Date(now);d.setDate(d.getDate()+i);return d.getDate()})
   const rows=open.filter(t=>timeline(t,now)).sort((a,b)=>end(a)-end(b))
   return '<p>從今天起 14 天內到期的待辦。橫條從建立日延伸至期限，未設期限則用最後提醒。點選可編輯。</p><div class="gantt"><div>'+days.map(n=>'<small>'+n+'</small>').join('')+'</div>'+
-   rows.map((t,i)=>{
+   paginate(rows).map((t,i)=>{
     const {first,length}=timeline(t,now)
     return act('g'+i,(t.project?t.project+' · ':'')+t.name,()=>edit(t),'gLabel')+
      `<div><i class="${t.blocked?'stuck':''}" style="grid-column:${first+1}/span ${length}"></i></div>`
@@ -45,10 +45,10 @@ export function portfolio({state,act,esc,edit,persist,tab}){
  const projects=Array.from(groups,([name,tasks])=>({name,tasks,...risk(tasks,now,points)})).filter(p=>p.tasks.some(t=>!t.done)).sort((a,b)=>b.score-a.score)
  const levels=cfg.levels||[30,50,70]
  return `<div class="pmStats"><b>逾期 ${open.filter(t=>overdue(t,now)).length}</b><b>等待 ${open.filter(t=>t.waiting).length}</b><b>卡關 ${open.filter(t=>t.blocked).length}</b></div>`+
- (projects.map(({name,tasks,score,reasons},i)=>{
+ (paginate(projects,15).map(({name,tasks,score,reasons})=>{
   const level=levels.filter(n=>score>=n).length
   const done=tasks.filter(t=>t.done).length
-  return `<section class="pmCard"><small class="risk r${level}">${['正常','注意','高風險','建議升級'][level]} · ${score} 分</small><b>${esc(name)}</b><progress value="${done}" max="${tasks.length}"></progress> ${done}/${tasks.length}`+reasons.map((r,j)=>`<details><summary>${r.factor} +${r.points}（${r.hits.length}）</summary>`+r.hits.map((t,k)=>act('risk'+[i,j,k].join('_'),t.name,()=>edit(t),'pmTask')).join('')+'</details>').join('')+'</section>'
+  return `<section class="pmCard"><small class="risk r${level}">${['正常','注意','高風險','建議升級'][level]} · ${score} 分</small><b>${esc(name)}</b><progress value="${done}" max="${tasks.length}"></progress> ${done}/${tasks.length}`+reasons.map(r=>`<details data-risk="${details.push(r.hits)-1}"><summary>${r.factor} +${r.points}（${r.hits.length}）</summary><div></div></details>`).join('')+'</section>'
  }).join('')||'<p>沒有進行中的專案。</p>')+
  '<details><summary>調整風險規則</summary><p>各條件每個專案只加一次，總分上限 100。</p><div class="pair">'+[...factors,'注意門檻','高風險門檻','升級門檻'].map((name,i)=>`<label>${name}<input type="number" id="risk${i}" min="0" max="100" value="${Number([...points,...levels][i])}"></label>`).join('')+'</div>'+
  act('weight','儲存規則',()=>{

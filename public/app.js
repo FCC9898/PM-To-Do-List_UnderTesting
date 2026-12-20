@@ -134,7 +134,6 @@ function render(){
  $('#chosen').textContent=list(chosen)?.name||state.lists[0].name
  $('#alarm').textContent=draft.some(Boolean)?draft.filter(Boolean).length+' 階段提醒':'設定提醒'
  $('#chips').innerHTML=state.templates.map((s,i)=>`<button data-template="${i}">${esc(s)}</button>`).join('')||'<button data-action="templates">＋ 新增常用</button>'
- const q=$('#search').value.trim().toLowerCase()
  const allProjects=Array.from(new Set(state.tasks.map(t=>(t.project||'').trim()).filter(Boolean))).sort()
  const allOwners=Array.from(new Set(state.tasks.map(t=>(t.owner||'').trim()).filter(Boolean))).sort()
  if(filterProject&&!allProjects.includes(filterProject))filterProject=''
@@ -163,6 +162,10 @@ function render(){
    pBar.innerHTML=`<span>會議分享模式 · 已隱藏個人清單與角色</span><div class="row" style="gap:6px"><select id="pProj" aria-label="切換專案"><option value="">全部工作專案</option>${allProjects.map(p=>`<option value="${esc(p)}" ${p===filterProject?'selected':''}>${esc(p)}</option>`).join('')}</select><button type="button" id="exitPresent">結束分享</button></div>`
   }
  }
+ renderTasks()
+}
+function renderTasks(){
+ const q=$('#search').value.trim().toLowerCase()
  const nonPersonalCount=state.lists.filter(l=>!isPersonalList(l)).length
  const tasks=state.tasks.filter(t=>{
   if(presenting&&nonPersonalCount>0&&isPersonalList(list(t.list)))return false
@@ -210,6 +213,13 @@ function render(){
  },`<div class="empty">${icon(q?'search':current==='done'?'circle-check':'notebook-pen')}<strong>${q?'找不到符合的待辦':current==='done'?'還沒有完成紀錄':current==='today'?'今天沒有安排提醒':current==='future'?'沒有即將到來的提醒':'清單是空的'}</strong>${q?'換個關鍵字試試看':current==='done'?'勾選完成的待辦會出現在這裡':'輸入待辦、使用語音，或點選常用項目加入'}</div>`)
 }
 const dialog=$('dialog')
+dialog.addEventListener('close',()=>{
+ if(dialog.open)return
+ $('#fields').onclick=null
+ $('#editor').onsubmit=null
+ $('#fields').replaceChildren()
+ $('#actions').replaceChildren()
+})
 function modal(title,html,onSave,label='儲存',extra=''){
  $('#fields').onclick=null;$('#modalTitle').textContent=title
  $('#fields').innerHTML=html
@@ -290,7 +300,7 @@ $('#quick').onsubmit=e=>{e.preventDefault();if(add($('#task').value)&&!dialog.op
 $('#menu').onclick=()=>document.body.classList.add('open')
 $('#shade').onclick=()=>document.body.classList.remove('open')
 $('#sort').onclick=()=>{byTime=!byTime;render()}
-$('#search').oninput=render
+$('#search').oninput=renderTasks
 $('#searchBtn').onclick=()=>{
  const s=$('#search')
  s.hidden=!s.hidden;s.value=''
@@ -450,7 +460,7 @@ $('#presentBar')?.addEventListener('click',e=>{
  if(e.target.id==='exitPresent'){presenting=false;render()}
 })
 function help(){
- if(desktop)return modal('日序 1.21.0 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
+ if(desktop)return modal('日序 1.21.1 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
  <p>提醒保存在這台電腦，不需連網。關閉或最小化視窗後，日序會留在右下角系統匣。按日序圖示即可開啟，按右鍵可完全結束。</p>
  <p>在鈴鐺設定中可測試通知、調整音效和登入時自動啟動。睡眠或關機期間無法準時通知，恢復執行後會補發未滿一小時的提醒。</p>
  <p>常用項目旁的鉛筆可以修改範本。點擊範本就會以所選分類和提醒時間加入待辦。</p>`)
