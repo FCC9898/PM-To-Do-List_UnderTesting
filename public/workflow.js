@@ -1,4 +1,4 @@
-export const cycles={none:'不重複',day:'每天',week:'每週',month:'每月',custom:'自訂天數'}
+export const cycles={none:'不重複',workday:'每個工作日',day:'每天',week:'每週',month:'每月',custom:'自訂天數'}
 export const due=t=>t.times.filter(Boolean).at(-1)||0
 export const schedule=t=>[...t.times.slice(0,3),...Array(Math.max(0,3-t.times.length)).fill(null),t.later,t.follow]
 export const overdue=(t,now=Date.now())=>!t.done&&[t.deadline||due(t),t.follow].some(x=>x&&x<=now)
@@ -11,8 +11,151 @@ export function roll(time,mode,count,anchor){
  if(mode==='month'){
   d.setMonth(d.getMonth()+1,1)
   d.setDate(Math.min(anchor||new Date(time).getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))
+ }else if(mode==='workday'){
+  do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6)
  }else d.setDate(d.getDate()+(mode==='week'?7:mode==='custom'?Math.max(1,Number(count)||1):1))
  return +d
+}
+export function todayAt(now=Date.now(),hour=17,minute=0){
+ const d=new Date(now);d.setHours(hour,minute,0,0);return +d
+}
+export function nextWorkday(now=Date.now(),hour=9,minute=0){
+ const d=new Date(now)
+ do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6)
+ d.setHours(hour,minute,0,0)
+ return +d
+}
+export function nextMonday(now=Date.now(),hour=9,minute=0){
+ const d=new Date(now)
+ const add=(8-d.getDay())%7||7
+ d.setDate(d.getDate()+add)
+ d.setHours(hour,minute,0,0)
+ return +d
+}
+export function ownerGroups(tasks,now=Date.now()){
+ const map=new Map()
+ for(const t of tasks){
+  if(t.done)continue
+  const name=(t.owner||'').trim()
+  if(!name)continue
+  const k=name.toLowerCase()
+  if(!map.has(k))map.set(k,{owner:name,tasks:[],waiting:0,overdue:0,maxDays:0})
+  const g=map.get(k)
+  g.tasks.push(t)
+  if(t.waiting){g.waiting++;g.maxDays=Math.max(g.maxDays,daysWaiting(t,now))}
+  if(overdue(t,now))g.overdue++
+ }
+ return Array.from(map.values()).sort((a,b)=>b.overdue-a.overdue||b.waiting-a.waiting||b.tasks.length-a.tasks.length)
+}
+export function projectGroups(tasks){
+ const map=new Map()
+ for(const t of tasks){
+  if(t.done)continue
+  const name=(t.project||'').trim()
+  if(!name)continue
+  const k=name.toLowerCase()
+  if(!map.has(k))map.set(k,{project:name,tasks:[]})
+  map.get(k).tasks.push(t)
+ }
+ return Array.from(map.values()).sort((a,b)=>b.tasks.length-a.tasks.length)
+}
+export function ownerDigest(tasks,owner,now=Date.now()){
+ const target=(owner||'').trim().toLowerCase()
+ const items=tasks.filter(t=>!t.done&&(t.owner||'').trim().toLowerCase()===target)
+  .sort((a,b)=>rank(b,now)-rank(a,now)||(due(a)||Infinity)-(due(b)||Infinity))
+ if(!items.length)return ''
+ const label=items[0].owner.trim()
+ const fmtDay=ms=>new Date(ms).toLocaleDateString('zh-TW',{month:'numeric',day:'numeric'})
+ const zhLines=items.map((t,i)=>{
+  const meta=[]
+  if(t.project)meta.push(t.project)
+  if(overdue(t,now))meta.push('已逾期')
+  else if(t.deadline)meta.push('期限 '+fmtDay(t.deadline))
+  if(t.waiting)meta.push('等待 '+daysWaiting(t,now)+' 天')
+  if(t.nextStep)meta.push('下一步：'+t.nextStep)
+  return `${i+1}. ${t.name}`+(meta.length?'（'+meta.join(' · ')+'）':'')
+ }).join('\n')
+ const enLines=items.map((t,i)=>{
+  const meta=[]
+  if(t.project)meta.push(t.project)
+  if(overdue(t,now))meta.push('Overdue')
+  else if(t.deadline)meta.push('Due '+fmtDay(t.deadline))
+  if(t.waiting)meta.push('Waiting '+daysWaiting(t,now)+'d')
+  if(t.nextStep)meta.push('Next: '+t.nextStep)
+  return `${i+1}. ${t.name}`+(meta.length?' ('+meta.join(' · ')+')':'')
+ }).join('\n')
+ return `${label} 您好，整理以下 ${items.length} 項需跟進的事項，再請更新目前進度、卡關點及預計完成時間，謝謝！\n${zhLines}\n\nHi ${label}, could you share the latest status, blockers, and ETA for the ${items.length} item(s) below? Thanks!\n${enLines}`
+}
+export function deferTask(t,targetMs){
+ if(t.deadline&&t.deadline<=targetMs)t.deadline=targetMs
+ const times=(t.times||[]).slice(0,3)
+ const lastIdx=times.reduce((acc,v,i)=>v?i:acc,-1)
+ if(lastIdx>=0){
+  const diff=targetMs-times[lastIdx]
+  let prev=0
+  t.times=times.map(v=>{
+   if(!v)return null
+   const shifted=v+diff
+   const next=shifted>prev?shifted:prev+1000
+   prev=next
+   return next
+  })
+  // Ensure final non-null stage still lands at targetMs if clamping pushed earlier values.
+  const endIdx=t.times.reduce((acc,v,i)=>v?i:acc,-1)
+  if(endIdx>=0&&t.times[endIdx]>targetMs){
+   t.times[endIdx]=targetMs
+   for(let i=endIdx-1;i>=0;i--){
+    if(t.times[i]&&t.times[i]>=t.times[i+1])t.times[i]=t.times[i+1]-1000
+   }
+  }
+ }else{
+  t.later=targetMs
+ }
+ if(t.follow&&t.follow<=targetMs)t.follow=targetMs
+ t.ack=false
+}
+export function pruneTrash(trash=[],now=Date.now()){
+ if(!Array.isArray(trash))return []
+ const cutoff=now-7*86400000
+ return trash.filter(e=>e&&typeof e==='object'&&e.task&&Number.isSafeInteger(e.deletedAt)&&e.deletedAt>=cutoff)
+  .sort((a,b)=>b.deletedAt-a.deletedAt).slice(0,50)
+}
+export function buildReport(tasks,{listId='all',range='week',format='text',now=Date.now()}={}){
+ const startDate=new Date(now)
+ if(range==='week'){startDate.setDate(startDate.getDate()-(startDate.getDay()+6)%7);startDate.setHours(0,0,0,0)}
+ else if(range==='7d')startDate.setTime(now-7*86400000)
+ else if(range==='14d')startDate.setTime(now-14*86400000)
+ else if(range==='month'){startDate.setDate(1);startDate.setHours(0,0,0,0)}
+ const start=+startDate
+ const pool=listId==='all'?tasks:tasks.filter(t=>t.list===listId)
+ const grouped=[
+  ['本週完成 / Completed',t=>t.done&&t.completed>=start],
+  ['逾期 / Overdue',t=>overdue(t,now)],
+  ['等待回覆 / Awaiting reply',t=>!t.done&&t.waiting],
+  ['其他待辦 / Other open items',t=>!t.done&&!overdue(t,now)&&!t.waiting]
+ ]
+ let text
+ if(format==='markdown'){
+  text=grouped.map(([title,f])=>{
+   const items=pool.filter(f)
+   return `### ${title} (${items.length})\n`+(items.map(t=>`- ${t.project?'['+t.project+'] ':''}${t.name}`+(t.owner?' — '+t.owner:'')+(t.history?.length?' · '+t.history[0].note:'')).join('\n')||'- （無）')
+  }).join('\n\n')
+ }else if(format==='table'){
+  const clean=s=>String(s||'').replace(/\|/g,'/').replace(/\r?\n/g,' ')
+  const lines=['| 狀態 | 專案 | 待辦 | 負責人 | 備註 |','| --- | --- | --- | --- | --- |']
+  for(const [title,f] of grouped){
+   for(const t of pool.filter(f)){
+    lines.push(`| ${clean(title.split(' / ')[0])} | ${clean(t.project)} | ${clean(t.name)} | ${clean(t.owner)} | ${clean(t.history?.[0]?.note||t.nextStep)} |`)
+   }
+  }
+  text=lines.join('\n')
+ }else{
+  text=grouped.map(([title,f])=>{
+   const items=pool.filter(f)
+   return title+' ('+items.length+')\n'+items.map(t=>'• '+t.name+(t.owner?' — '+t.owner:'')+(t.history?.length?' · '+t.history[0].note:'')).join('\n')
+  }).join('\n\n')
+ }
+ return {start,text}
 }
 export function toggle(tasks,t,now,id){
  if(t.done){
@@ -56,7 +199,8 @@ export function quickParse(text,now=Date.now()){
  }
  result.times.sort((a,b)=>a-b)
  result.times=result.times.slice(0,3)
- if(/每天|每日/.test(text))result.cycle='day'
+ if(/每個工作日|工作日/.test(text))result.cycle='workday'
+ else if(/每天|每日/.test(text))result.cycle='day'
  if(/每週|每周/.test(text))result.cycle='week'
  if(/每月/.test(text))result.cycle='month'
  return result
@@ -94,6 +238,7 @@ export function readBackup(raw){
   const times=t.times.filter(Boolean)
   check(times.every((x,i)=>!i||x>times[i-1]))
   for(const k of ['project','nextStep','priority','status','source','sourceId','sender'])check(t[k]==null||string(t[k],4000))
+  check(t.link==null||string(t.link,500))
   check(!t.owner||string(t.owner,50))
   check(!t.cycle||Object.hasOwn(cycles,t.cycle))
   check(t.count==null||(Number.isInteger(t.count)&&t.count>0&&t.count<=3650))
@@ -101,7 +246,19 @@ export function readBackup(raw){
   check(!t.steps||(Array.isArray(t.steps)&&t.steps.every(s=>s&&typeof s==='object'&&string(s.name,160)&&typeof s.done==='boolean')))
   check(!t.history||(Array.isArray(t.history)&&t.history.every(h=>h&&typeof h==='object'&&date(h.at)&&string(h.note))))
  }
- return {lists,tasks,bundles,templates,presets,form:Number.isInteger(raw.form)?raw.form:null,outfit:typeof raw.outfit==="string"?raw.outfit:"auto",...(typeof raw.buddy==='string'?{buddy:raw.buddy}:{})}
+ const hhmm=s=>typeof s==='string'&&/^\d{2}:\d{2}$/.test(s)
+ const quiet=raw.quiet&&typeof raw.quiet==='object'&&typeof raw.quiet.enabled==='boolean'&&hhmm(raw.quiet.start)&&hhmm(raw.quiet.end)?{enabled:raw.quiet.enabled,start:raw.quiet.start,end:raw.quiet.end,weekends:Boolean(raw.quiet.weekends)}:null
+ const morning=raw.morning&&typeof raw.morning==='object'&&typeof raw.morning.enabled==='boolean'&&hhmm(raw.morning.time)?{enabled:raw.morning.enabled,time:raw.morning.time}:null
+ const trash=pruneTrash(raw.trash).filter(e=>{
+  const t=e.task
+  return t&&id(t.id)&&lists.some(l=>l.id===t.list)&&string(t.name,100)&&Array.isArray(t.times)&&t.times.length<=3
+ })
+ return {lists,tasks,bundles,templates,presets,form:Number.isInteger(raw.form)?raw.form:null,outfit:typeof raw.outfit==="string"?raw.outfit:"auto",
+  ...(typeof raw.buddy==='string'?{buddy:raw.buddy}:{}),
+  ...(['auto','light','dark'].includes(raw.theme)?{theme:raw.theme}:{}),
+  ...(quiet?{quiet}:{}),...(morning?{morning}:{}),
+  ...(raw.trash!==undefined?{trash}:{})
+ }
 }
 
 export function growth(done){

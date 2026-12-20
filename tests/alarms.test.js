@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {collect,update} from '../desktop/alarms.cjs'
+import {collect,update,nextWake,isQuiet,applyAction,buildToastXml} from '../desktop/alarms.cjs'
 const task={id:'a',name:'會議',times:[10000,20000,30000],done:false}
 function setup(){return update(null,{tasks:[structuredClone(task)],enabled:true},0)}
 test('桌面離線提醒依序執行，重新啟動不重複',()=>{
@@ -40,4 +40,47 @@ test('update 不污染原 sent，且重啟通知或還原 nag 任務不補發過
  const doneBefore={enabled:true,tasks:[{...base,done:true}],sent:{}}
  const restored=update(doneBefore,{enabled:true,tasks:[{...base,done:false}]},1210000)
  assert.equal(collect(restored,1210000).alerts.length,0)
+})
+test('勿擾時段靜音且暫停追提醒，週末可全日勿擾',()=>{
+ const friNight=+new Date(2026,11,18,22,0)
+ const satNoon=+new Date(2026,11,19,12,0)
+ const monWork=+new Date(2026,11,21,10,0)
+ const base={enabled:true,quiet:{enabled:true,start:'18:30',end:'08:30',weekends:true},tasks:[{id:'n1',name:'追提醒',times:[friNight-3600000],nag:true,ack:false,done:false}],sent:{}}
+ assert.equal(isQuiet(base,friNight),true)
+ assert.equal(isQuiet(base,satNoon),true)
+ assert.equal(isQuiet(base,monWork),false)
+ assert.equal(collect(base,friNight).alerts.length,0)
+ const wake=nextWake(base,friNight)
+ assert.ok(wake>3600000)
+ const normal={...base,tasks:[{id:'n2',name:'單次',times:[friNight],done:false}]}
+ const alerts=collect(normal,friNight).alerts
+ assert.equal(alerts.length,1)
+ assert.equal(alerts[0].silent,true)
+})
+test('晨間摘要每天只發送一次，且週末勿擾時跳過',()=>{
+ const mon9=+new Date(2026,11,21,9,5)
+ const sat9=+new Date(2026,11,19,9,5)
+ const data={enabled:true,quiet:{enabled:true,start:'18:30',end:'08:30',weekends:true},morning:{enabled:true,time:'09:00'},tasks:[{id:'t1',name:'待處理',times:[mon9-60000],done:false}],sent:{}}
+ assert.equal(collect(data,sat9).alerts.some(a=>a.stage===0),false)
+ const first=collect(data,mon9)
+ assert.equal(first.alerts.filter(a=>a.stage===0).length,1)
+ const second=collect({...data,sent:first.sent},mon9+60000)
+ assert.equal(second.alerts.filter(a=>a.stage===0).length,0)
+})
+test('applyAction 支援背景延後 15 分、完成與工作日重複，buildToastXml 正確跳脫',()=>{
+ const fri=+new Date(2026,11,18,16,0)
+ const data={enabled:true,tasks:[{id:'w1',name:'週報 <Q4>',times:[fri],cycle:'workday',done:false}],sent:{}}
+ const snoozed=applyAction(data,'snooze15','w1',fri)
+ assert.equal(snoozed.tasks[0].later,fri+15*60000)
+ assert.equal(snoozed.tasks[0].ack,true)
+ const completed=applyAction(data,'done','w1',fri)
+ assert.equal(completed.tasks.length,2)
+ assert.equal(new Date(completed.tasks[0].times[0]).getDay(),1)
+ assert.equal(completed.tasks[1].done,true)
+ const xml=buildToastXml({title:'日序 & 提醒',body:'<重要> "Q4"',taskId:'w1',sound:false})
+ assert.match(xml,/&amp;/)
+ assert.match(xml,/&lt;重要&gt;/)
+ assert.match(xml,/silent="true"/)
+ assert.match(xml,/op=snooze15/)
+ assert.match(xml,/op=done/)
 })

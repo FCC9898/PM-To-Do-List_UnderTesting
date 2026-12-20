@@ -3,7 +3,7 @@ import {chromium} from 'playwright'
 const dir='node_modules/lucide-static/'
 fs.copyFileSync(dir+'LICENSE','Lucide-LICENSE')
 let icons={}
-for(const name of 'plus bell circle-help menu search mic list chevron-down alarm-clock pencil arrow-down-up x inbox sun calendar-days circle-check check trash-2 star repeat clock settings-2 notebook-pen'.split(' ')){
+for(const name of 'plus bell circle-help menu search mic list chevron-down alarm-clock pencil arrow-down-up x inbox sun calendar-days circle-check check trash-2 star repeat clock settings-2 notebook-pen moon users external-link square-check rotate-ccw'.split(' ')){
  const path=dir+'icons/'+(name==='circle-help'?'circle-question-mark':name)+'.svg'
  icons[name]=fs.readFileSync(path,'utf8').split('>').slice(2).join('>').split('</svg')[0].trim()
 }

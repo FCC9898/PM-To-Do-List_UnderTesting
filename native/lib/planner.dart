@@ -115,6 +115,7 @@ RowData readBackup(String raw) {
       'nextStep',
       'priority',
       'status',
+      'link',
     ]) {
       require(t[key] == null || t[key] is String);
     }
@@ -205,7 +206,7 @@ void complete(RowData data, RowData t, int at) {
     return;
   }
   final base = due(t);
-  if (base != null && ['day', 'week', 'month', 'custom'].contains(t['cycle'])) {
+  if (base != null && ['day', 'workday', 'week', 'month', 'custom'].contains(t['cycle'])) {
     final anchor = t['anchor'] ?? dt(base).day;
     var date = dt(base);
     do {
@@ -218,6 +219,17 @@ void complete(RowData data, RowData t, int at) {
           date.hour,
           date.minute,
         );
+      } else if (t['cycle'] == 'workday') {
+        do {
+          date = DateTime(
+            date.year,
+            date.month,
+            date.day + 1,
+            date.hour,
+            date.minute,
+          );
+        } while (date.weekday == DateTime.saturday ||
+            date.weekday == DateTime.sunday);
       } else {
         final int step = t['cycle'] == 'week'
             ? 7

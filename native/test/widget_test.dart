@@ -36,4 +36,16 @@ void main() {
       expect(() => readBackup('{}'), throwsFormatException);
     },
   );
+  test('Workday recurrence skips weekends and preserves optional link', () {
+    final data = defaults();
+    final fri = DateTime(2026, 12, 18, 9).millisecondsSinceEpoch;
+    final t = newTask('Weekly check', data['lists'][0]['id'])
+      ..addAll({'times': [null, null, fri], 'cycle': 'workday', 'link': 'https://example.com'});
+    data['tasks'].add(t);
+    final parsed = readBackup(jsonEncode(data));
+    expect(parsed['tasks'][0]['link'], 'https://example.com');
+    complete(parsed, parsed['tasks'][0], fri);
+    expect(parsed['tasks'].length, 2);
+    expect(dt(due(parsed['tasks'][0])!).weekday, DateTime.monday);
+  });
 }

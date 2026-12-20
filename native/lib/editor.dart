@@ -254,6 +254,7 @@ class _EditorState extends State<Editor> {
               items: [
                 for (final e in {
                   'none': '不重複',
+                  'workday': '每個工作日',
                   'day': '每天',
                   'week': '每週',
                   'month': '每月',

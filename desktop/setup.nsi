@@ -68,6 +68,8 @@ Section
  SetOutPath "$INSTDIR"
  File /r "${PAYLOAD}\*.*"
  IfErrors failed
+ WriteUninstaller "$INSTDIR\Uninstall.exe"
+ IfErrors failed
  check:
  DetailPrint "正在檢查資料並建立復原快照…"
  ClearErrors
@@ -109,10 +111,31 @@ Section
  writeMeta:
  WriteRegStr HKCU "${KEY}" "Version" "${VERSION}"
  WriteRegStr HKCU "${KEY}" "Path" "$INSTDIR"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Daylist" "DisplayName" "日序 Daylist"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Daylist" "DisplayVersion" "${VERSION}"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Daylist" "Publisher" "Daylist"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Daylist" "DisplayIcon" "$INSTDIR\Daylist.exe"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Daylist" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Daylist" "InstallLocation" "$INSTDIR"
+ WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Daylist" "NoModify" 1
+ WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Daylist" "NoRepair" 1
  Goto done
  failed:
  MessageBox MB_OK|MB_ICONSTOP "未完成更新。請確認磁碟空間和執行權限。原版仍保留。"
  cancel:
  Abort
  done:
+SectionEnd
+Section "Uninstall"
+ Delete "$APPDATA\Microsoft\Windows\Start Menu\Programs\日序 Daylist.lnk"
+ DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "electron.app.Daylist"
+ DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Daylist"
+ DeleteRegKey HKCU "${KEY}"
+ DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Daylist"
+ MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "是否同時刪除個人待辦資料（$APPDATA\Daylist）？$\r$\n選「否」會保留資料以便日後重裝。" IDNO keepData
+ RMDir /r "$APPDATA\Daylist"
+ keepData:
+ Delete "$INSTDIR\Uninstall.exe"
+ RMDir /r "$INSTDIR"
+ RMDir "$LOCALAPPDATA\Programs\Daylist"
 SectionEnd
