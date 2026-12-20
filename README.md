@@ -1,5 +1,9 @@
 # 日序 Daylist
 
+## 1.14.0 機器人夥伴系列
+
+夥伴小屋新增 6 位機器人角色（小比、諾娃、齒輪、伏特、回音、神盾），與既有 6 位動物夥伴分區並列顯示，共用經驗值、進化型態與全部 16 件可穿戴道具；切換選擇與裝備同樣保存在本機及 JSON 備份。
+
 ## 1.13.0 長期成就與限定道具
 
 夥伴小屋新增 10 項長期成就與 10 件對應可穿戴 SVG 道具：連續 7 / 30 天連擊（藍披風、火羽飾）、累積活躍 14 / 30 / 60 天（探險帽、金眼鏡、日輪光環）、累積完成 50 / 100 / 200 項（翡翠徽章、星辰權杖、銀河披肩）、完成 10 項重要待辦（勇者盾牌），以及完成 3 個不同專案（指揮旗幟）。徽章分頁顯示進度條與對應道具，衣櫃顯示收集數量，完成任務時一併通知新成就與獲得道具。
@@ -52,7 +56,7 @@ Windows 桌面版和網頁版首頁可點小狐查看成長。所有清單的已
 2. 支援七個欄位 Project、Action Item、Owner、Deadline、Priority、Status、Next Step。Action Item 必填，日期格式使用 YYYY-MM-DD 或 YYYY-MM-DD HH:mm，單純日期採當地 17:00。Excel 使用第一張工作表。標為已完成的項目預設跳過。
 3. 同名同專案或有對應郵件、會議識別碼的項目預設不勾選。已完成任務不重開。明確選更新時，會沿用舊 ID、追蹤紀錄及子任務。若套用提醒，原有三階段會依匯入期限重設。
 4. Windows 和 Flutter 預設關閉日序的外部 AI 與語音連線。Flutter 公司模式也停用伺服器同步。PWA 如已啟用推播，需先連線取消推播才可開啟公司模式。此模式不會清除先前已傳送的資料，請按公司規範管理匯入與備份。
-5. Git 標籤 v1.13.0。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
+5. Git 標籤 v1.14.0。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
 
 ## 1.5 工程版本
 

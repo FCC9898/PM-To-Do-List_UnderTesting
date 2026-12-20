@@ -264,6 +264,7 @@ summary{cursor:pointer;font-weight:600}
 .buddies button[aria-pressed=true]{border-color:var(--green);background:var(--hero-bg);color:var(--active-ink);font-weight:700}
 .buddies button[aria-pressed=true]:after{content:'✓';position:absolute;right:-4px;top:-6px;border-radius:50%;background:var(--green);color:white;width:18px;line-height:18px;font-size:12px}
 .buddies button:disabled{opacity:.65;filter:grayscale(.8)}
+.seriesTitle{margin:10px 0 6px;font-size:13px;color:var(--muted);font-weight:700}
 .petTabs{display:flex;margin:12px 0;background:var(--soft);border-radius:12px;padding:4px}
 .petTabs button{flex:1;padding:8px 2px;font-weight:600}
 .petTabs [aria-pressed=true],#fields [data-gear][aria-pressed=true]:not(.buddies button){background:var(--green);color:white}
