@@ -1,5 +1,5 @@
-const cacheName='daylist-120'
-self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(['/','/app.js','/pm.js','/room.js','/results.js','/portfolio.js','/task-view.js','/avatar.js','/importer.js','/center.js','/office.js','/office-worker.js','/workflow.js','/icons.js','/style.css','/lake.svg','/192.png','/512.png','/app.webmanifest'])).then(()=>self.skipWaiting())))
+const cacheName='daylist-121'
+self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(['/','/app.js','/pm.js','/adventure.js','/room.js','/results.js','/portfolio.js','/task-view.js','/avatar.js','/importer.js','/center.js','/office.js','/office-worker.js','/workflow.js','/icons.js','/style.css','/lake.svg','/192.png','/512.png','/app.webmanifest'])).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('daylist-')&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>clients.claim())))
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)

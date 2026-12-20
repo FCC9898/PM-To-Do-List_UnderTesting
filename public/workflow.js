@@ -270,7 +270,7 @@ export function toggle(tasks,t,now,id){
   do{target=roll(target,t.cycle,t.count,anchor)}while(target<=now)
   const times=t.times.map(x=>x?target-(base-x):null)
   tasks.unshift({...t,id,origin:t.id,anchor,times,deadline:t.deadline?target+(t.deadline-base):null,sourceId:null,created:now,since:t.waiting?now:null,follow:null,
-   steps:(t.steps||[]).map(s=>({...s,done:false})),history:[],later:null,ack:false})
+   steps:(t.steps||[]).map(s=>({...s,done:false})),history:[],resolvedBlock:false,later:null,ack:false})
  }
  t.done=true;t.completed=now;t.later=null
 }

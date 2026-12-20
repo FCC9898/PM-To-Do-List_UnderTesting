@@ -24,7 +24,12 @@ export function installPM(ctx){
  const tabs=['今日','催辦','決策','戰情','甘特圖','績效','設定']
  function show(tab){
   const now=Date.now(),today=day(now),cfg=state.pm??={},rules=cfg.rules||defaults
+  const source=state.tasks
   const active=state.tasks.filter(t=>!t.done)
+  const tomorrow=new Date(now)
+  tomorrow.setDate(tomorrow.getDate()+1)
+  const nextDay=day(+tomorrow)
+  const tomorrowItems=active.filter(t=>deadline(t)&&day(deadline(t))===nextDay)
   const groups=ownerGroups(active.filter(t=>t.waiting),now)
   const decisions=cfg.decisions||[]
   const actions={}
@@ -52,9 +57,9 @@ export function installPM(ctx){
    const late=active.filter(t=>overdue(t,now)),dueToday=active.filter(t=>deadline(t)&&day(deadline(t))===today)
    content=`<div class="pmStats"><b>完成 ${done.length}</b><b>今日到期 ${dueToday.length}</b><b>逾期 ${late.length}</b></div><h3>優先處理</h3>`+
     (top.map((t,i)=>act('task'+i,(i+1)+'　'+t.name+' · '+(t.blocked?'卡關':t.waiting?'待回覆':t.project||'待處理'),()=>edit(t),'pmTask')).join('')||'<p>已清空所有待辦。</p>')+
-    '<h3>下班整理</h3><div class="wrap">'+act('daily','產生日報',()=>draft('工作日報 '+today+'\n今日完成\n'+names(done)+'\n逾期\n'+names(late)+'\n待回覆\n'+names(active.filter(t=>t.waiting))+'\n接下來的優先事項\n'+names(top)))+
+    '<h3>下班整理</h3><p>明日到期 '+tomorrowItems.length+' 項 · 待回覆 '+active.filter(t=>t.waiting).length+' 項</p><div class="wrap">'+act('daily','產生日報',()=>draft('工作日報 '+today+'\n今日完成\n'+names(done)+'\n逾期\n'+names(late)+'\n待回覆\n'+names(active.filter(t=>t.waiting))+'\n明日到期\n'+names(tomorrowItems)+'\n接下來的優先事項\n'+names(top)))+
     act('plan','安排下個工作日',()=>{
-     const items=active.filter(t=>overdue(t,now)||dueToday.includes(t))
+     const items=active.filter(t=>overdue(t,now)||deadline(t)&&day(deadline(t))===today)
      if(!items.length)return toast('沒有逾期或今日到期的待辦')
      if(!confirm('將以下項目順延至下個工作日 09:00？\n'+names(items)))return
      for(const t of items)deferTask(t,nextWorkday(now), '下班整理')
@@ -73,7 +78,7 @@ export function installPM(ctx){
    }).join('')||'<p>沒有指定負責人的待回覆事項。</p>')
   }else if(tab==='決策'){
    function entry(old={}){
-    const fields=[['project','專案'],['title','決策內容'],['owner','決策者'],['reason','原因與背景'],['impact','影響範圍'],['people','參與者'],['link','郵件連結'],['next','後續行動']]
+    const fields=[['project','專案'],['title','決策內容'],['owner','決策者'],['reason','原因與背景'],['impact','影響範圍'],['people','參與者'],['original','原交期'],['revised','新交期'],['link','郵件連結'],['next','後續行動']]
     modal('決策紀錄',`<label>日期<input type="date" id="pmDate" value="${esc(old.date||today)}"></label>`+fields.map(([k,label])=>field('pm'+k,label,old[k])).join('')+'<label><input type="checkbox" id="pmFollow"> 後續行動另建待辦</label>',()=>{
      const row={id:old.id||uid(),date:$('#pmDate').value}
      for(const [k] of fields)row[k]=$('#pm'+k).value.trim()
@@ -95,7 +100,12 @@ export function installPM(ctx){
    },'primary')
   }
   modal('PM 工作助手',`<div class="pmNav">${tabs.map(t=>act(t,t,()=>show(t),tab===t?'primary':'')).join('')}</div><div id="pmBody">${content}</div>`)
-  $('#fields').onclick=e=>actions[e.target.closest('[data-pm]')?.dataset.pm]?.()
+  $('#fields').onclick=e=>{
+   const key=e.target.closest('[data-pm]')?.dataset.pm
+   if(!key)return
+   if(source!==state.tasks){show(tab);return}
+   actions[key]?.()
+  }
  }
  return show
 }

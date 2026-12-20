@@ -29,12 +29,12 @@ async function run(){
   old.save(data);old.close()
   check(read(dir),times)
   fs.writeFileSync(expected,JSON.stringify(times))
-  log('V1.15 seed PASS. Local reminder times: '+times.map(t=>new Date(t).toLocaleTimeString()).join(', '))
+  log('V1.16 seed PASS. Local reminder times: '+times.map(t=>new Date(t).toLocaleTimeString()).join(', '))
   return
  }
  const times=JSON.parse(fs.readFileSync(expected))
  const root=path.join(dir,'upgrade-backups')
- const version='1.16.0'
+ const version='1.21.0'
  const folders=fs.readdirSync(root).filter(n=>n.startsWith('before-'+version+'-'))
  assert.equal(folders.length,1)
  const previous=read(path.join(root,folders[0]))

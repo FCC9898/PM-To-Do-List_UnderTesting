@@ -44,3 +44,31 @@ test('room items are charged once and scenes are mutually exclusive',()=>{
  assert.equal(wallet(forest,0).coins,0)
  assert.equal(furnish(forest,0,'fish'),forest)
 })
+import {adventure} from '../public/adventure.js'
+test('weekly steps use highest weight and one project bonus, roll over Monday',()=>{
+ const now=+new Date(2026,4,4,9)
+ const tasks=[1,2,3].map(i=>({id:i,project:'abc',done:true,blocked:true,high:true,completed:now-86400000}))
+ const a=adventure(tasks,now)
+ assert.equal(a.previous,20)
+ assert.equal(a.steps,0)
+ assert.equal(a.best,20)
+ assert.equal(a.closed,1)
+ tasks[0].done=false
+ assert.equal(adventure(tasks,now).previous,10)
+})
+import {cleanDays} from '../public/adventure.js'
+import {readBackup} from '../public/workflow.js'
+test('weekday badge skips weekends, blocks late deadlines',()=>{
+ const now=+new Date(2026,4,4,9)
+ const tasks=[{created:now-20*86400000,deadline:now+1}]
+ assert.equal(cleanDays(tasks,now),7)
+ assert.equal(cleanDays([...tasks,{deadline:+new Date(2026,4,1)}],now),0)
+})
+test('PM data and furnishings survive JSON restore without changing enterprise settings',()=>{
+ const input={enterprise:false,pm:{decisions:[{id:crypto.randomUUID(),title:'調整',project:'QA'}],rules:[1,2,4,5]},room:{owned:['fish'],display:['fish']},lists:[{id:crypto.randomUUID(),name:'QA',color:'#112233'}],tasks:[],bundles:[],templates:[],presets:[]}
+ const backup=readBackup(JSON.parse(JSON.stringify(input)))
+ assert.deepEqual(backup.room,input.room)
+ assert.deepEqual(backup.pm,input.pm)
+ assert.equal(backup.enterprise,undefined)
+ assert.throws(()=>readBackup({...input,pm:{rules:[1,1,0,4]}}))
+})

@@ -1,3 +1,4 @@
+import {adventure,trail} from './adventure.js'
 import {roomView,furnish} from './room.js'
 import {avatar,animalBuddies,robotBuddies,animeBuddies,buddies} from './avatar.js'
 import {taskView} from './task-view.js'
@@ -449,7 +450,7 @@ $('#presentBar')?.addEventListener('click',e=>{
  if(e.target.id==='exitPresent'){presenting=false;render()}
 })
 function help(){
- if(desktop)return modal('日序 1.20.0 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
+ if(desktop)return modal('日序 1.21.0 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
  <p>提醒保存在這台電腦，不需連網。關閉或最小化視窗後，日序會留在右下角系統匣。按日序圖示即可開啟，按右鍵可完全結束。</p>
  <p>在鈴鐺設定中可測試通知、調整音效和登入時自動啟動。睡眠或關機期間無法準時通知，恢復執行後會補發未滿一小時的提醒。</p>
  <p>常用項目旁的鉛筆可以修改範本。點擊範本就會以所選分類和提醒時間加入待辦。</p>`)
@@ -688,6 +689,7 @@ function edit(t,fresh=false,quickDraft=null){
   if(due(t)!==due({times}))delete t.anchor
   const oldDeadline=t.deadline
   const blocked=$('#blocked').checked
+  if(t.blocked&&!blocked)t.resolvedBlock=true
   const blockerNote=blocked?$('#blockerNote').value.trim():''
   if(!fresh&&deadline&&oldDeadline&&deadline>oldDeadline)recordSlip(t,oldDeadline,deadline,'手動改期')
   Object.assign(t,{project:$('#project').value.trim(),status:$('#workStatus').value.trim(),nextStep:$('#nextStep').value.trim(),link:$('#link').value.trim(),blocked,blockerNote,deadline,priority:$('#high').checked?'High':t.priority==='High'?'Medium':t.priority||'',name,list:$('#group').value,times,cycle,count:Number($('#count').value)||2,owner,waiting,follow,
@@ -981,7 +983,8 @@ setInterval(()=>{
  const dayKey=local(Date.now()).slice(0,10)
  if(dayKey!==lastDay){
   lastDay=dayKey
-  if(dialog.open&&document.querySelector('[data-pet-tab="每日"][aria-pressed=true]'))$('#buddy').showPet('每日')
+  const tab=document.querySelector('[data-pet-tab][aria-pressed=true]')?.dataset.petTab
+  if(dialog.open&&['每日','冒險'].includes(tab))$('#buddy').showPet(tab)
  }
 },60000)
 refresh()
@@ -1058,6 +1061,8 @@ function companion(done){
  const {level,xp,remaining,stage}=growth(done)
  const key=buddyKey()
  const info=lastJourney=journey(state.tasks)
+ const trip=adventure(state.tasks)
+ info.gear.push(['sailor','航海帽',trip.best>=20,'任一週達 20 步'])
  const worn=info.gear.find(([id,,ok])=>state.outfit===id&&ok)
  const gear=worn?[worn[0]]:state.outfit==='none'?[]:null
  const form=Number.isInteger(state.form)&&state.form>=0&&state.form<=info.form?state.form:info.form
@@ -1069,7 +1074,8 @@ function companion(done){
   const card=(attr,label,art,selected,locked='')=>`<button type="button" ${attr} aria-pressed="${selected}" ${locked?'disabled':''}>${art}<b>${label}</b>${locked?'<small>'+locked+'</small>':''}</button>`
   const options=(content)=>`<div class="buddies">${content}</div>`
   let content=''
-  if(tab==='辦公室')content=roomView(state.room,done,face)
+  if(tab==='冒險')content=trail(trip,face)
+  else if(tab==='辦公室')content=roomView(state.room,done,face)
   else if(tab==='角色'){
    content='<h4 class="seriesTitle">動物夥伴</h4>'+options(Object.entries(animalBuddies).map(([id,name])=>card('data-buddy="'+id+'"',name,avatar(id,stage,gear,form),key===id)).join(''))+
    '<h4 class="seriesTitle">機器人系列</h4>'+options(Object.entries(robotBuddies).map(([id,name])=>card('data-buddy="'+id+'"',name,avatar(id,stage,gear,form),key===id)).join(''))+
@@ -1087,7 +1093,7 @@ function companion(done){
     <div class="medals">`+info.badges.map(([symbol,name,rule,ok,reward,cur,goal])=>`<div class="${ok?'unlocked':''}">${icon(symbol)}<b>${name}</b><small>${rule}</small>${goal?`<progress value="${cur}" max="${goal}"></progress><small>${cur} / ${goal}</small>`:''}${reward?`<span class="medalReward">道具：${reward}</span>`:''}<small>${ok?'✓ 已獲得':'尚未解鎖'}</small></div>`).join('')+'</div>'
    }
   modal('夥伴小屋',`<div class="portrait">${face}<strong>Lv. ${level} · ${title}</strong><span>累積 ${done*10} XP　再完成 ${remaining} 項升級</span></div>
-   <div class="petTabs">${['角色','裝備','每日','徽章','辦公室'].map(t=>`<button type="button" data-pet-tab="${t}" aria-pressed="${tab===t}">${t}</button>`).join('')}</div>
+   <div class="petTabs">${['角色','裝備','每日','徽章','辦公室','冒險'].map(t=>`<button type="button" data-pet-tab="${t}" aria-pressed="${tab===t}">${t}</button>`).join('')}</div>
    ${content}<p>進度依保留的完成紀錄計算，刪除或還原待辦會重新計算獎勵。</p>`)
   $('#fields').onclick=e=>{
    const b=e.target.closest('button')

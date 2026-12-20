@@ -112,11 +112,11 @@ function collect(data,now){
 function update(before,after,now){
  const prior=new Map((before?.tasks||[]).map(t=>[t.id,t]))
  const active=new Set(after.tasks.filter(t=>!t.done).map(t=>t.id))
- const today='morning-'+dayKey(now)
+ const date=dayKey(now),today='morning-'+date
  const sent={}
  for(const [k,v] of Object.entries(before?.sent||{})){
   if(!v)continue
-  if(k===today||k==='wrapup-'+dayKey(now)||active.has(k.replace(/-\d+-\d+$/,'')))sent[k]=v
+  if(k===today||k==='wrapup-'+date||active.has(k.replace(/-\d+-\d+$/,'')))sent[k]=v
  }
  const data={...after,sent}
  // Restoring a task or re-enabling alerts only schedules future stages.
@@ -182,7 +182,7 @@ function applyAction(data,op,taskId,now){
    next.tasks.unshift({...t,id:crypto.randomUUID(),origin:t.id,anchor,times,
     deadline:t.deadline?target+(t.deadline-base):null,sourceId:null,created:now,
     since:t.waiting?now:null,follow:null,steps:(t.steps||[]).map(s=>({...s,done:false})),
-    history:[],later:null,ack:false})
+    history:[],resolvedBlock:false,later:null,ack:false})
   }
   t.done=true;t.completed=now;t.later=null
   return next

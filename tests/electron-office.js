@@ -1,5 +1,6 @@
 import { _electron } from 'playwright'
 import fs from 'node:fs'
+import {createServer} from 'node:http'
 import {execFileSync} from 'node:child_process'
 import {createRequire} from 'node:module'
 import os from 'node:os'
@@ -68,12 +69,23 @@ try{
  await page.waitForSelector('#buddy .fox')
  assert.match(await page.innerText('#buddy'),/熊貓/)
  assert.equal(await page.evaluate(()=>window.daylistDesktop.load().data.buddy),'panda')
+ let hits=0
+ const probe=createServer((req,res)=>{hits++;res.end('ok')})
+ await new Promise(resolve=>probe.listen(0,'127.0.0.1',resolve))
+ const checkNetwork=()=>app.evaluate(async({session},url)=>{
+  try{return (await session.defaultSession.fetch(url)).ok}catch{return false}
+ },'http://127.0.0.1:'+probe.address().port+'/probe')
+ try{
+ assert.equal(await checkNetwork(),true)
  await page.click('header [data-action=notify]')
  await page.check('#enterprise')
  await page.click('#actions .primary')
  await page.reload()
  await page.waitForSelector('#buddy .fox')
  assert.equal(await page.innerText('#security'),'企業防護中')
+ assert.equal(await checkNetwork(),false)
+ assert.equal(hits,1)
+ }finally{probe.close()}
  assert.equal(await page.evaluate(()=>window.daylistDesktop.load().data.company),true)
  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{readText:async()=>{window.readAttempt=true;return ''}}}))
  await page.keyboard.press('Control+Shift+KeyV')

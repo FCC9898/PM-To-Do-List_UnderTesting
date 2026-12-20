@@ -363,3 +363,9 @@ body.quickbar{flex-direction:column}
 .shop button:disabled{opacity:.58}
 .shop button:not(:disabled):hover{background:var(--light)}
 .petTabs{flex-wrap:wrap}
+.trail{height:144px;background:#d1eee3 url(/lake.svg) center bottom/cover;border-radius:15px;position:relative;margin-bottom:12px}
+.route{position:absolute;top:73%;left:12%;width:76%;border-top:3px dashed white}
+.route:after{content:'⚑';position:absolute;right:-9px;bottom:-8px;color:#995324;font-size:32px}
+.traveler{position:absolute;bottom:24%;transform:translateX(-50%)}
+.traveler .fox{height:74px;width:74px}
+.medals progress{max-width:100%;width:100px;accent-color:var(--green)}
