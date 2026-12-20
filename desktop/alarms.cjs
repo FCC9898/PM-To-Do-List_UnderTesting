@@ -103,6 +103,7 @@ function collect(data,now){
  return {sent,alerts:alerts.sort((a,b)=>a.time-b.time)}
 }
 function update(before,after,now){
+ const prior=new Map((before?.tasks||[]).map(t=>[t.id,t]))
  const active=new Set(after.tasks.filter(t=>!t.done).map(t=>t.id))
  const today='morning-'+dayKey(now)
  const sent={}
@@ -114,7 +115,7 @@ function update(before,after,now){
  // Restoring a task or re-enabling alerts only schedules future stages.
  for(const task of data.tasks){
   if(task.done)continue
-  const previous=before?.tasks.find(x=>x.id===task.id)
+  const previous=prior.get(task.id)
   const last=task.times.filter(Boolean).at(-1)
   stages(task).forEach((time,i)=>{
    if(time&&time<=now&&(!before?.enabled||previous?.done||!previous||time!==stages(previous)[i])){

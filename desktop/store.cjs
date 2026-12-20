@@ -32,7 +32,12 @@ function openStore(dir){
   if(!Array.isArray(data.tasks)||!data.lists?.length||!Array.isArray(data.templates))throw Error('舊版資料格式不完整，原檔仍保留。')
   save(data)
  }
- return {load,save,close:()=>db.close(),days:()=>stmtDays.all().map(x=>x.day),
+ function checkWrite(){
+  db.exec('BEGIN IMMEDIATE')
+  try{db.exec('UPDATE state SET value=value WHERE id=1')}
+  finally{db.exec('ROLLBACK')}
+ }
+ return {load,save,checkWrite,close:()=>db.close(),days:()=>stmtDays.all().map(x=>x.day),
   backup:day=>stmtBackup.get(day)?.value}
 }
 module.exports={openStore}

@@ -5,6 +5,34 @@ const {pathToFileURL}=require('node:url')
 const {openStore}=require('./store.cjs')
 const {collect,update,nextWake,applyAction,buildToastXml}=require('./alarms.cjs')
 let installing=process.argv.includes('--installed')
+let watchdog,renderedCount,revision=0
+const installDir=path.dirname(process.execPath)
+function failInstall(){
+ if(!installing)return
+ try{fs.writeFileSync(path.join(installDir,'started.failed'),'1')}finally{app.exit(17)}
+}
+function registerProtocol(){
+ if(process.platform==='win32'){try{app.setAsDefaultProtocolClient('daylist')}catch{}}
+}
+function confirmInstall(){
+ if(!installing||!winReady||renderedCount===undefined)return
+ try{
+  const saved=store.load()
+  if(!saved||saved.tasks.length!==renderedCount||!tray)throw Error('待辦載入不完整')
+  store.checkWrite()
+  const delay=nextWake(saved,Date.now())
+  if(delay!==null&&(!Number.isFinite(delay)||!timer))throw Error('排程尚未啟動')
+  fs.writeFileSync(path.join(installDir,'startup.pending'),'1')
+  if(!shortcut())throw Error('無法建立開始功能表捷徑')
+  const expected=data.autoStart??true
+  const warn=startup(expected)!==expected
+  registerProtocol()
+  fs.renameSync(path.join(installDir,'startup.pending'),path.join(installDir,'started.ok'))
+  installing=false
+  clearTimeout(watchdog)
+  if(warn)dialog.showErrorBox('登入啟動設定','請在 Windows 啟動應用程式確認日序的權限。')
+ }catch{failInstall()}
+}
 const id='Daylist.Desktop.Reminders'
 const icon=path.join(__dirname,'public','192.png')
 const file=path.join(app.getPath('userData'),'daylist.json')
@@ -12,18 +40,17 @@ let win,quickWin,tray,quitting=false,data,store,timer,releaseTimer,mini=false,pe
 const live=new Set()
 app.setAppUserModelId(id)
 app.disableHardwareAcceleration()
-if(process.platform==='win32'){try{app.setAsDefaultProtocolClient('daylist')}catch{}}
 protocol.registerSchemesAsPrivileged([{scheme:'daylist',privileges:{standard:true,secure:true,supportFetchAPI:true}}])
 function isDark(){
  return data?.theme==='dark'||(data?.theme!=='light'&&nativeTheme.shouldUseDarkColors)
 }
 function persist(next){
  store.save(next)
+ if(next.tasks!==data?.tasks)revision++
  data=next
 }
 function broadcastSync(sender){
- if(win&&!win.isDestroyed()&&win.webContents!==sender)win.webContents.send('sync',data)
- if(quickWin&&!quickWin.isDestroyed()&&quickWin.webContents!==sender)quickWin.webContents.send('sync',data)
+ if(win&&!win.isDestroyed()&&win.webContents!==sender)win.webContents.send('sync',data,revision)
 }
 function open(action){
  clearTimeout(releaseTimer)
@@ -36,6 +63,7 @@ function open(action){
  win.focus()
 }
 function openQuick(){
+ if(!data||installing)return open('quick')
  if(win&&!win.isDestroyed()&&win.isVisible())return open('quick')
  if(quickWin&&!quickWin.isDestroyed()){quickWin.show();quickWin.focus();return}
  quickWin=new BrowserWindow({width:560,height:112,frame:false,resizable:false,skipTaskbar:true,alwaysOnTop:true,show:false,icon,
@@ -46,7 +74,7 @@ function openQuick(){
  quickWin.once('ready-to-show',()=>{if(quickWin&&!quickWin.isDestroyed()){quickWin.show();quickWin.focus()}})
  quickWin.on('blur',()=>{if(quickWin&&!quickWin.isDestroyed())quickWin.destroy()})
  quickWin.on('closed',()=>{quickWin=null})
- quickWin.loadURL('daylist://app/index.html#quickbar')
+ quickWin.loadURL('daylist://app/quick.html')
 }
 function notify(body,sound,taskId){
  const title='日序 · 待辦提醒'
@@ -154,19 +182,8 @@ function buildWindow(){
  win.on('minimize',hide)
  win.on('closed',()=>{win=null;winReady=false})
  win.webContents.once('did-finish-load',()=>{
-  if(installing){
-   installing=false
-   let warn=''
-   try{
-    if(!shortcut())throw Error('無法建立開始功能表捷徑')
-    const expected=data?.autoStart??true
-    if(startup(expected)!==expected)warn='請在 Windows 啟動應用程式確認日序的權限。'
-    fs.writeFileSync(path.join(path.dirname(process.execPath),'started.ok'),'1')
-    if(warn)dialog.showErrorBox('登入啟動設定',warn)
-   }catch(err){dialog.showErrorBox('安裝未完成',err.message)}
-  }
   if(pending){win.webContents.send('reminder',pending);pending=null}})
- win.once('ready-to-show',()=>{winReady=true;if(mini){win.setSize(440,620);win.setAlwaysOnTop(true)}open()})
+ win.once('ready-to-show',()=>{winReady=true;confirmInstall();if(mini){win.setSize(440,620);win.setAlwaysOnTop(true)}open()})
  win.loadURL('daylist://app/')
 }
 function shortcut(){
@@ -183,7 +200,11 @@ async function start(){
  })
  fs.mkdirSync(path.dirname(file),{recursive:true})
  store=openStore(path.dirname(file));data=store.load()
- if(!installing){try{shortcut()}catch{}}
+ if(installing){
+  const expected=fs.readFileSync(path.join(installDir,'upgrade.digest'),'utf8')
+  if(require('./upgrade.cjs').taskDigest(data?.tasks||[])!==expected)throw Error('快照與目前待辦不同')
+ }
+ if(!installing){registerProtocol();try{shortcut()}catch{}}
  tray=new Tray(icon)
  tray.setToolTip('日序 Daylist')
  tray.on('click',open)
@@ -205,8 +226,27 @@ async function start(){
   data?app.getLoginItemSettings(login).openAtLogin:startup(true)
  if(!installing&&data&&!autoStart&&data.autoStart===true&&app.getLoginItemSettings().openAtLogin)autoStart=startup(true)
  if(data)data.autoStart=autoStart
- ipcMain.on('load',e=>{e.returnValue={data,autoStart:data?.autoStart??autoStart}})
- ipcMain.on('save',(e,next)=>{
+ ipcMain.on('load',e=>{e.returnValue={data,revision,autoStart:data?.autoStart??autoStart}})
+ ipcMain.on('uiReady',(e,count)=>{
+  if(installing&&e.sender===win?.webContents){renderedCount=count;confirmInstall()}
+ })
+ ipcMain.on('appendTask',(e,name)=>{
+  if(e.sender!==quickWin?.webContents||typeof name!=='string'||!name.trim()||name.length>100||!data?.lists?.length){
+   e.returnValue='無法加入，請開啟主視窗確認清單。';return
+  }
+  const task={id:require('node:crypto').randomUUID(),name:name.trim(),list:data.lists[0].id,times:[],done:false,created:Date.now()}
+  try{persist({...data,tasks:[task,...data.tasks]})}
+  catch{e.returnValue='儲存失敗，請確認磁碟空間後重試。';return}
+  e.returnValue=''
+  scheduleWake(Date.now())
+  broadcastSync(e.sender)
+ })
+ ipcMain.on('save',(e,next,expected)=>{
+  if(expected!==revision){
+   broadcastSync(null)
+   e.returnValue='待辦剛剛變更，請核對最新清單後重試。'
+   return
+  }
   try{
    if(next.autoStart!==(data?.autoStart??autoStart)&&startup(next.autoStart)!==next.autoStart)
     throw Error('無法變更自動啟動，請檢查 Windows 啟動應用程式設定。')
@@ -217,7 +257,7 @@ async function start(){
    scheduleWake(now)
    deliver(alerts)
    broadcastSync(e.sender)
-   e.returnValue=''
+   e.returnValue={revision}
   }catch(err){e.returnValue='儲存失敗，請檢查磁碟空間與啟動設定。'+err.message}
  })
  ipcMain.handle('test',(_,sound)=>notify('這是測試通知',sound))
@@ -249,13 +289,15 @@ async function start(){
  powerMonitor.on('resume',tick)
  app.on('will-quit',()=>{clearTimeout(timer);clearTimeout(releaseTimer);globalShortcut.unregisterAll();store?.close()})
 }
-const checking=process.argv.includes('--check-upgrade')
+const closingCheck=process.argv.includes('--check-closed')
+const checking=closingCheck||process.argv.includes('--check-upgrade')
 if(!app.requestSingleInstanceLock())app.exit(checking?16:0)
+else if(closingCheck)app.exit(0)
 else if(checking){
  app.whenReady().then(()=>{
   const dir=app.getPath('userData')
   fs.mkdirSync(dir,{recursive:true})
-  require('./upgrade.cjs').snapshot(dir)
+  require('./upgrade.cjs').snapshot(dir,digest=>fs.writeFileSync(path.join(installDir,'upgrade.digest'),digest))
   app.exit(0)
  }).catch(err=>{
   dialog.showErrorBox('無法安全更新','原有資料未被取代。'+err.message)
@@ -264,7 +306,8 @@ else if(checking){
 }
 else{
  app.on('window-all-closed',()=>{})
- app.on('second-instance',(_e,argv)=>{if(!handleProtocol(argv))open()})
+ app.on('second-instance',(_e,argv)=>{if(argv.includes('--check-closed'))return;if(!handleProtocol(argv))open()})
  app.on('before-quit',()=>quitting=true)
- app.whenReady().then(start).catch(err=>{dialog.showErrorBox('日序無法啟動',err.message);app.quit()})
+ if(installing)watchdog=setTimeout(failInstall,20000)
+ app.whenReady().then(start).catch(err=>{if(installing)return failInstall();dialog.showErrorBox('日序無法啟動',err.message);app.quit()})
 }

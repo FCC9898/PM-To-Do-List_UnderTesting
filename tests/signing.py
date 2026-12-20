@@ -11,6 +11,20 @@ import tempfile
 from types import SimpleNamespace
 
 class Signing(unittest.TestCase):
+    def test_missing_timestamp_is_not_success(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(dev_identity,'check'),patch.object(dev_identity,'check_private'),patch.object(release,'run') as run:
+            cert=Path(tmp)/'dummy.crt'
+            cert.write_bytes(b'test')
+            run.return_value=SimpleNamespace(stdout=b'der')
+            with patch.object(dev_identity,'CERT',cert):
+                _,verify,_=release.development(Path(tmp))
+            for text in ['Timestamp is not available', 'Timestamp Server Signature verification: failed','Countersignature missing']:
+                run.return_value=SimpleNamespace(stdout=text)
+                with self.assertRaises(RuntimeError):
+                    verify('mock.exe')
+            run.return_value=SimpleNamespace(stdout='Timestamp Server Signature verification: ok')
+            verify('mock.exe')
+
     def test_missing_settings_stop_release(self):
         with patch.dict(os.environ,{},clear=True):
             for mode in ['commercial','company']:

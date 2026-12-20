@@ -34,7 +34,7 @@ try{
     }
    })
   }
-  await page.goto('http://127.0.0.1:3000')
+  await page.goto(process.env.DAYLIST_TEST_URL||'http://127.0.0.1:3000')
   const click=s=>page.locator(s).first().click()
   const fill=(s,v)=>page.fill(s,v)
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
@@ -115,7 +115,7 @@ try{
    test:sound=>{window.tested=sound}
   }
  })
- await page.goto('http://127.0.0.1:3000')
+ await page.goto(process.env.DAYLIST_TEST_URL||'http://127.0.0.1:3000')
  await page.click('header [data-action=notify]')
  for(const key of ['enabled','sound','autoStart'])assert(await page.isChecked('#'+key))
  await page.click('#sound')

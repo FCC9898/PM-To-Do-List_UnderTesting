@@ -26,13 +26,16 @@ function prune(root,keep=5){
  }catch{}
 }
 // V1.7 retains the V1.6 schema. Never replace the live database during setup.
-function snapshot(dir){
+function taskDigest(tasks){
+ return require('node:crypto').createHash('sha256').update(JSON.stringify(tasks)).digest('hex')
+}
+function snapshot(dir,record=()=>{}){
  const entries=fs.readdirSync(dir)
  const sql=path.join(dir,'daylist.sqlite')
  const json=path.join(dir,'daylist.json')
  const hasDB=entries.includes('daylist.sqlite')
  const hasJSON=entries.includes('daylist.json')
- if(!hasDB&&!hasJSON)return
+ if(!hasDB&&!hasJSON){record(taskDigest([]));return}
  const root=path.join(dir,'upgrade-backups')
  fs.mkdirSync(root,{recursive:true})
  const {version}=require('./package.json')
@@ -48,15 +51,17 @@ function snapshot(dir){
    try{
     if(read(copy)!==raw)throw Error('快照驗證失敗')
    }finally{copy.close()}
-   if(raw!==undefined){prune(root);return dest}
+   if(raw!==undefined){record(taskDigest(JSON.parse(raw).tasks));prune(root);return dest}
   }finally{db.close()}
  }
  if(hasJSON){
   const file=path.join(dest,'daylist.json')
   fs.copyFileSync(json,file)
-  validate(JSON.parse(fs.readFileSync(file,'utf8')))
- }
+  const legacy=JSON.parse(fs.readFileSync(file,'utf8'))
+  validate(legacy)
+  record(taskDigest(legacy.tasks))
+ }else record(taskDigest([]))
  prune(root)
  return dest
 }
-module.exports={snapshot}
+module.exports={snapshot,taskDigest}

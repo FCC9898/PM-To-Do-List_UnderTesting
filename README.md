@@ -1,5 +1,13 @@
 # 日序 Daylist
 
+## 1.16.0 穩定性與效能更新
+
+Windows 安裝版會核對升級前後的任務摘要、資料庫寫入能力、畫面就緒訊號、系統匣與排程。失敗時嘗試啟動登錄的前一安裝版，不會用舊快照覆寫現有資料。無法定位舊版或新版行程卡住時仍可能需要手動處理。可攜版不會自動回切。
+
+編輯時偵測同筆衝突，快速新增獨立載入、按 ID 新增並保留失敗草稿。任務分頁每頁 100 筆，篩選、搜尋及全選涵蓋跨頁結果。排程以索引尋找舊任務。簽章驗證要求明確的時間戳成功訊息。
+
+執行 `node tests/stability-ui.js` 測試同步及快速新增，`node tests/performance.js` 以 Git v1.15.0 為基準比較排程與 Chromium 畫面。需有 Playwright 的瀏覽器。測試用模擬時間不代表 Windows 橫幅已驗收。Windows 測試包使用 V1.15 可攜版及 V1.16 安裝版，請在獨立的乾淨帳戶執行。
+
 ## 1.15.0 萌系動漫夥伴系列（男女各 3 位）
 
 夥伴小屋新增 6 位圓滾滾 Doro 風格的萌系 Q 版二次元原創夥伴：女生 3 位（桃桃、晴空、柚奈）與男生 3 位（蓮、晴陽、黑羽）。全系列 18 位角色分為動物、機器人與萌系動漫三組並列顯示，共用經驗值、進化型態與全部 16 件可穿戴道具，並隨 JSON 備份保存。
@@ -60,7 +68,7 @@ Windows 桌面版和網頁版首頁可點小狐查看成長。所有清單的已
 2. 支援七個欄位 Project、Action Item、Owner、Deadline、Priority、Status、Next Step。Action Item 必填，日期格式使用 YYYY-MM-DD 或 YYYY-MM-DD HH:mm，單純日期採當地 17:00。Excel 使用第一張工作表。標為已完成的項目預設跳過。
 3. 同名同專案或有對應郵件、會議識別碼的項目預設不勾選。已完成任務不重開。明確選更新時，會沿用舊 ID、追蹤紀錄及子任務。若套用提醒，原有三階段會依匯入期限重設。
 4. Windows 和 Flutter 預設關閉日序的外部 AI 與語音連線。Flutter 公司模式也停用伺服器同步。PWA 如已啟用推播，需先連線取消推播才可開啟公司模式。此模式不會清除先前已傳送的資料，請按公司規範管理匯入與備份。
-5. Git 標籤 v1.15.0。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
+5. Git 標籤 v1.16.0。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
 
 ## 1.5 工程版本
 

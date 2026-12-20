@@ -15,7 +15,7 @@ for(const engine of [chromium,webkit]){
  const click=s=>page.locator(s).first().click()
  const get=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('daylist')))
  await page.addInitScript(text=>Object.defineProperty(navigator,'clipboard',{value:{readText:async()=>text,writeText:async t=>window.lastText=t}}),table)
- await page.goto('http://127.0.0.1:3000')
+ await page.goto(process.env.DAYLIST_TEST_URL||'http://127.0.0.1:3000')
  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
  await click('[data-import]:visible')
  await click('#copyPrompt')

@@ -332,3 +332,7 @@ body.presenting #buddy,body.presenting #brief,body.presenting .shortcuts,body.pr
  .sectionActions{flex-wrap:wrap}
  .sectionActions button{font-size:13px;padding:6px 8px}
 }
+.taskPager{justify-content:center;margin:12px auto}
+.taskPager[hidden]{display:none}
+body.quickbar{flex-direction:column}
+#quickError{font-size:13px;color:var(--ink);max-width:100%;overflow-wrap:anywhere}

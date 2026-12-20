@@ -30,7 +30,7 @@ def development(directory, offline=False):
     def verify(path):
         res=run('osslsigncode','verify','-CAfile',cert,'-require-leaf-hash','sha256:'+fingerprint,'-in',path,
                 stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=120)
-        if not offline and not re.search(r'timestamp|countersignature',res.stdout,re.I):
+        if not offline and not re.search(r'^Timestamp Server Signature verification:\s*ok\s*$',res.stdout,re.I|re.M):
             raise RuntimeError('Missing timestamp in development signature')
     def sign(path):
         signed = path.parent/('signed-'+path.name)

@@ -18,6 +18,26 @@ Page instfiles
 LoadLanguageFile "${NSISDIR}/Contrib/Language files/TradChinese.nlf"
 AutoCloseWindow true
 Var mutex
+; Only consider a direct child of our local install root with the expected files.
+!macro CheckDir DIR FAIL
+ StrCpy $7 "$LOCALAPPDATA\Programs\Daylist\"
+ StrLen $8 $7
+ StrCpy $9 "${DIR}" $8
+ StrCmp $9 $7 0 ${FAIL}
+ StrCpy $9 "${DIR}" "" $8
+ StrCmp $9 "" ${FAIL}
+ StrCmp $9 "." ${FAIL}
+ StrCmp $9 ".." ${FAIL}
+ ${DoWhile} $9 != ""
+  StrCpy $8 $9 1
+  StrCmp $8 "\" ${FAIL}
+  StrCmp $8 "/" ${FAIL}
+  StrCmp $8 ":" ${FAIL}
+  StrCpy $9 $9 "" 1
+ ${Loop}
+ IfFileExists "${DIR}\Daylist.exe" 0 ${FAIL}
+ IfFileExists "${DIR}\resources\app\package.json" 0 ${FAIL}
+!macroend
 Function .onInit
  ${IfNot} ${RunningX64}
   MessageBox MB_OK "此版本需要 64 位元 Windows。"
@@ -55,6 +75,7 @@ Function .onInit
  proceed:
 FunctionEnd
 Section
+ ReadRegStr $5 HKCU "${KEY}" "Path"
  StrCpy $0 "$LOCALAPPDATA\Programs\Daylist"
  CreateDirectory "$0"
  ClearErrors
@@ -63,6 +84,7 @@ Section
  Delete "$1"
  StrCpy $INSTDIR "$1-${VERSION}"
  ClearErrors
+ IfFileExists "$INSTDIR\*.*" failed
  CreateDirectory "$INSTDIR"
  IfErrors failed
  SetOutPath "$INSTDIR"
@@ -83,15 +105,27 @@ Section
  launch:
  ClearErrors
  Exec '"$INSTDIR\Daylist.exe" --installed'
- IfErrors failed
+ IfErrors recover
  StrCpy $4 0
  waitReady:
  Sleep 250
  IfFileExists "$INSTDIR\started.ok" ready
+ IfFileExists "$INSTDIR\started.failed" recover
  IntOp $4 $4 + 1
  IntCmp $4 120 timeout waitReady timeout
  timeout:
- MessageBox MB_OK "無法確認新版是否已啟動。請檢查日序視窗及系統匣，原始資料未刪除。"
+ IfFileExists "$INSTDIR\started.ok" ready
+ recover:
+ ; Do not replace the live SQLite database or remove the previous install.
+ Sleep 750
+ !insertmacro CheckDir "$5" noPrevious
+ ClearErrors
+ Exec '"$5\Daylist.exe"'
+ IfErrors noPrevious
+ MessageBox MB_OK "新版未通過啟動檢查，已嘗試重新開啟前一版。請確認系統匣與提醒。"
+ Abort
+ noPrevious:
+ MessageBox MB_OK "新版未通過啟動檢查，原有資料已保留。若原本使用可攜版，請從原目錄開啟。"
  Abort
  ready:
  ReadRegStr $5 HKCU "${KEY}" "Path"
@@ -99,10 +133,7 @@ Section
  StrCmp $6 "" skipClean
  StrCmp $6 "$INSTDIR" skipClean
  StrCmp $6 "$5" skipClean
- StrCpy $7 "$LOCALAPPDATA\Programs\Daylist\"
- StrLen $8 $7
- StrCpy $9 $6 $8
- StrCmp $9 $7 0 skipClean
+ !insertmacro CheckDir "$6" skipClean
  RMDir /r "$6"
  skipClean:
  StrCmp $5 "" writeMeta
@@ -127,6 +158,33 @@ Section
  done:
 SectionEnd
 Section "Uninstall"
+ ReadRegStr $5 HKCU "${KEY}" "Path"
+ StrCmp $5 "$INSTDIR" 0 stale
+ !insertmacro CheckDir "$INSTDIR" stale
+ ClearErrors
+ ExecWait '"$INSTDIR\Daylist.exe" --check-closed' $3
+ IfErrors blocked
+ StrCmp $3 0 uninstallReady
+ blocked:
+ MessageBox MB_OK "請從系統匣完全結束日序，再重新執行解除安裝。"
+ Abort
+ stale:
+ MessageBox MB_OK "請透過 Windows 已安裝的應用程式移除目前版本。"
+ Abort
+ uninstallReady:
+ ReadRegStr $6 HKCU "${KEY}" "PrevPath"
+ StrCmp $6 "$INSTDIR" keepPrevious
+ !insertmacro CheckDir "$6" keepPrevious
+ RMDir /r "$6"
+ keepPrevious:
+ ReadRegStr $0 HKCU "Software\Classes\daylist\shell\open\command" ""
+ StrCpy $1 '"$INSTDIR\Daylist.exe"'
+ StrLen $2 $1
+ StrCpy $3 $0 $2
+ StrCmp $3 $1 0 keepHandler
+ DeleteRegKey HKCU "Software\Classes\daylist"
+ keepHandler:
+ DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Daylist.Desktop.Reminders"
  Delete "$APPDATA\Microsoft\Windows\Start Menu\Programs\日序 Daylist.lnk"
  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "electron.app.Daylist"
  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Daylist"

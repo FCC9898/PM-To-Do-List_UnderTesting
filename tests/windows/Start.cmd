@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Daylist 1.6 to 1.7 - disposable Windows test account ONLY.
+echo Daylist 1.15 to 1.16 - disposable Windows test account ONLY.
 echo This installs Daylist. Do not run in your everyday account.
 choice /m "Is this a clean test account with notifications enabled"
 if errorlevel 2 exit /b 1
@@ -11,15 +11,15 @@ start "" /wait "Daylist\Daylist.exe" "%CD%\check.cjs" seed
 if errorlevel 1 goto fail
 if not exist expected.json goto fail
 set "ELECTRON_RUN_AS_NODE="
-echo Check Daylist Test 170 in V1.6. Exit Daylist via tray menu to continue.
+echo Check Daylist Test 170 in V1.15. Exit Daylist via tray menu to continue.
 start "" /wait "Daylist\Daylist.exe"
 if errorlevel 1 goto fail
 echo Confirm update. Keep the new app running. Do NOT click reminders.
 start "" /wait "Daylist-Setup.exe"
 if errorlevel 1 goto fail
-reg query "HKCU\Software\Daylist\Desktop" /v Version /reg:32 | findstr /L "1.7.0" >nul
+reg query "HKCU\Software\Daylist\Desktop" /v Version /reg:32 | findstr /L "1.16.0" >nul
 if errorlevel 1 goto fail
-echo V1.7.0 registry PASS>>Report.txt
+echo V1.16.0 registry PASS>>Report.txt
 set "ELECTRON_RUN_AS_NODE=1"
 start "" /wait "Daylist\Daylist.exe" "%CD%\check.cjs" verify
 if errorlevel 1 goto fail

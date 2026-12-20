@@ -9,7 +9,7 @@ for(const engine of [chromium,webkit]){
   page.on('pageerror',e=>{console.log(e);errors.push(e)})
   page.on('dialog',d=>d.accept())
   page.setDefaultTimeout(3500)
-  await page.goto('http://127.0.0.1:3000')
+  await page.goto(process.env.DAYLIST_TEST_URL||'http://127.0.0.1:3000')
   const click=s=>page.locator(s).first().click()
   const apply=()=>click('#actions .primary')
   const fill=(s,v)=>page.fill(s,v)

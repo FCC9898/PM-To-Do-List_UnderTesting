@@ -11,10 +11,11 @@ const joined=f=>path.join(dir,f)
 fs.cpSync('public',joined('public'),{recursive:true})
 for(const name of ['store.cjs','upgrade.cjs','alarms.cjs','preload.cjs','package.json'])fs.copyFileSync('desktop/'+name,joined(name))
 const upgrade=process.env.TEST_UPGRADE==='1'
+const reminders=[1,2,3].map(i=>Date.now()+3600000*i)
 if(upgrade){
  fs.writeFileSync(joined('old.cjs'),execFileSync('git',['show','v1.6.0:desktop/store.cjs']))
  const old=createRequire(import.meta.url)(joined('old.cjs')).openStore(dir)
- old.save({tasks:[{name:'舊版工作',id:'existing',list:'work',times:[Date.now()+3600000],done:false,created:Date.now()}],lists:[{id:'work',name:'工作',color:'#abcdef'}],templates:['開會'],autoStart:false,enabled:true,sent:{}})
+ old.save({tasks:[{name:'舊版工作',id:'existing',list:'work',times:reminders,done:false,created:Date.now()}],lists:[{id:'work',name:'工作',color:'#abcdef'}],templates:['開會'],autoStart:false,enabled:true,sent:{}})
  old.close()
 }
 const src=fs.readFileSync('desktop/main.cjs','utf8')
@@ -27,6 +28,15 @@ const src=fs.readFileSync('desktop/main.cjs','utf8')
  .replace('show:false','show:false,skipTaskbar:true').replace('win.show()','void 0')
 fs.writeFileSync(joined('main.cjs'),src)
 if(upgrade)execFileSync(process.env.ELECTRON_PATH,[joined('main.cjs'),'--user-data-dir='+dir,'--check-upgrade'],{timeout:15000})
+if(upgrade){
+ const file=joined('upgrade.digest')
+ const baseline=fs.readFileSync(file)
+ fs.writeFileSync(file,'mismatch')
+ assert.throws(()=>execFileSync(process.env.ELECTRON_PATH,[joined('main.cjs'),'--user-data-dir='+dir,'--installed'],{timeout:15000}),e=>e.status===17)
+ assert.equal(fs.existsSync(joined('started.ok')),false)
+ assert.ok(fs.existsSync(joined('started.failed')))
+ fs.writeFileSync(file,baseline)
+}
 const app=await _electron.launch({executablePath:process.env.ELECTRON_PATH,args:[joined('main.cjs'),'--user-data-dir='+dir,...(upgrade?['--installed']:[])],timeout:15000})
 try{
  const page=await app.firstWindow()
@@ -35,7 +45,9 @@ try{
  page.on('console',m=>console.log(m.text().slice(0,160)))
  await page.waitForSelector('#chips button')
  if(upgrade){
+  await page.waitForTimeout(250)
   assert.ok(fs.existsSync(joined('started.ok')))
+  assert.deepEqual(await page.evaluate(()=>window.daylistDesktop.load().data.tasks[0].times),reminders)
   assert.equal(fs.readdirSync(joined('upgrade-backups')).length,1)
   assert.equal(await page.evaluate(()=>window.daylistDesktop.load().data.tasks[0].name),'舊版工作')
  }

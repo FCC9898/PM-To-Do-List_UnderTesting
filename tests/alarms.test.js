@@ -84,3 +84,20 @@ test('applyAction 支援背景延後 15 分、完成與工作日重複，buildTo
  assert.match(xml,/op=snooze15/)
  assert.match(xml,/op=done/)
 })
+test('90 simulated days of 3 stages with hourly restarts and no duplicate delivery',()=>{
+ const day=86400000
+ const tasks=Array.from({length:90},(_,i)=>({...task,id:'day'+i,times:[8,12,17].map(h=>day*i+h*3600000)}))
+ let data={tasks,enabled:true,sent:{}}
+ const seen=new Set()
+ for(let i=0;i<90*24;i++){
+  const now=i*3600000
+  const {alerts,sent}=collect(data,now)
+  data=JSON.parse(JSON.stringify({...data,sent}))
+  for(const a of alerts){
+   assert.equal(a.time,now)
+   seen.add(a.id+'-'+a.stage)
+  }
+  assert.equal(collect(data,now).alerts.length,0)
+ }
+ assert.equal(seen.size,270)
+})
