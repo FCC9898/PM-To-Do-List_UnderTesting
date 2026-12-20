@@ -34,3 +34,13 @@ test('annual and monthly metrics only use completed tasks with actual dates',()=
  assert.equal(metrics(tasks,2026,4,now).rate,'100%')
  assert.equal(metrics(tasks,2026,4,now).done.length,2)
 })
+import {wallet,furnish} from '../public/room.js'
+test('room items are charged once and scenes are mutually exclusive',()=>{
+ const room=furnish(undefined,20,'space')
+ assert.equal(wallet(room,20).coins,100)
+ const forest=furnish(room,20,'forest')
+ assert.deepEqual(forest.display,['forest'])
+ assert.equal(wallet(furnish(forest,20,'space'),20).coins,40)
+ assert.equal(wallet(forest,0).coins,0)
+ assert.equal(furnish(forest,0,'fish'),forest)
+})
