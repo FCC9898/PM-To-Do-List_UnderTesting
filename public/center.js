@@ -21,7 +21,7 @@ async function clipboardText(){
 }
 import {promptText,parseDeadline,localText,finished,duplicates,makeTasks,classify} from './importer.js'
 
-function processOffice(data){
+export function processOffice(data){
  return new Promise((resolve,reject)=>{
   const worker=new Worker(new URL('./office-worker.js',import.meta.url),{type:'module'})
   const timeout=setTimeout(()=>finish({error:'檔案處理逾時，請縮小檔案或分批匯入。'}),30000)

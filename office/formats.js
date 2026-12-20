@@ -110,3 +110,8 @@ export function workbook(tasks){
  ]
  return writeExcel(sheet,{sheet:'Daylist',columns:[18,42,20,24,14,20,52,24,10,40].map(width=>({width}))}).toBlob()
 }
+
+export function performanceBook(rows){
+ const sheet=rows.map((row,i)=>row.map(v=>({value:String(v??''),type:String,...(i?{}:{fontWeight:'bold',backgroundColor:'#107867',color:'#FFFFFF'})})))
+ return writeExcel(sheet,{sheet:'Performance',columns:[25,48,22,25,25,22,18].map(width=>({width}))}).toBlob()
+}

@@ -26,3 +26,11 @@ test('two-week gantt includes last day with start clipped',()=>{
  assert.deepEqual(timeline({created:date(0),deadline:date(14)},date(1)),{first:0,length:14})
  assert.equal(timeline({deadline:date(15)},date(1)),null)
 })
+import {metrics} from '../public/results.js'
+test('annual and monthly metrics only use completed tasks with actual dates',()=>{
+ const now=+new Date(2026,3,1)
+ const tasks=[{done:true,completed:now,deadline:now},{done:true,completed:now-1,deadline:now-2},{done:true,completed:now},{done:true},{done:true,completed:+new Date(2025,0,1)}]
+ assert.equal(metrics(tasks,2026,0,now).rate,'50%')
+ assert.equal(metrics(tasks,2026,4,now).rate,'100%')
+ assert.equal(metrics(tasks,2026,4,now).done.length,2)
+})

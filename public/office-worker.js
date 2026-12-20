@@ -1,6 +1,7 @@
-import {parseFile,parseText,workbook} from './office.js'
+import {parseFile,parseText,workbook,performanceBook} from './office.js'
 self.onmessage=async({data})=>{
  try{
+  if(data.performance){postMessage({blob:await performanceBook(data.performance)});return}
   if(data.exportRows){postMessage({blob:await workbook(data.exportRows)});return}
   const rows=data.files?[]:parseText(data.text)
   for(const file of data.files||[]){
