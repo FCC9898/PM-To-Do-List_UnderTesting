@@ -275,6 +275,12 @@ summary{cursor:pointer;font-weight:600}
 .medals .unlocked{background:#fff4d9;color:#764512}
 .medals svg{background:#d9dfdb;border-radius:50%;width:40px;height:40px;padding:9px}
 .unlocked svg{background:#ffd276;box-shadow:inset 0 0 0 3px #efb14d}
+.medalStats{background:var(--soft);border-radius:10px;padding:7px 10px;text-align:center;font-size:12px!important;margin:6px 0 10px!important}
+.medals progress{width:85%;height:6px;accent-color:var(--green)}
+.medalReward{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--light);color:var(--active-ink);font-weight:600}
+.unlocked .medalReward{background:#fde68a;color:#78350f}
+[data-theme="dark"] .medals .unlocked{background:#3e3116;color:#fde68a}
+[data-theme="dark"] .unlocked .medalReward{background:#78350f;color:#fef3c7}
 #fields:has(.petTabs) .portrait{grid-template-columns:86px 1fr;justify-items:start;align-items:center;padding:6px 12px;gap:0}
 #fields:has(.petTabs) .portrait .fox{grid-row:1/3;width:76px;height:76px}
 #fields:has(.petTabs) .portrait strong{align-self:end}

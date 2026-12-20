@@ -374,23 +374,75 @@ export function journey(tasks,now=Date.now()){
  const completed=tasks.filter(t=>t.done)
  const done=completed.length
  const days=new Map()
+ const projectSet=new Set()
+ let highDone=0
  for(const t of completed){
+  if(t.high)highDone++
+  const proj=(t.project||'').trim().toLowerCase()
+  if(proj)projectSet.add(proj)
   if(!t.completed||t.completed>now)continue
-  const key=new Date(t.completed).toDateString()
+  const d=new Date(t.completed)
+  const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
   if(!days.has(key))days.set(key,{count:0,lists:new Set()})
   const day=days.get(key)
   day.count++
   day.lists.add(t.list)
  }
- const today=days.get(new Date(now).toDateString())
+ const td=new Date(now)
+ const todayKey=`${td.getFullYear()}-${String(td.getMonth()+1).padStart(2,'0')}-${String(td.getDate()).padStart(2,'0')}`
+ const today=days.get(todayKey)
  const n=today?.count||0
  let best=0,span=0
  for(const day of days.values()){
   best=Math.max(best,day.count)
   span=Math.max(span,day.lists.size)
  }
+ // Compute longest consecutive-day streak using UTC day index so DST cannot break runs.
+ const dayNums=Array.from(days.keys(),k=>{const [y,m,d]=k.split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/86400000)}).sort((a,b)=>a-b)
+ let bestStreak=0,run=0
+ for(let i=0;i<dayNums.length;i++){
+  run=i&&dayNums[i]===dayNums[i-1]+1?run+1:1
+  if(run>bestStreak)bestStreak=run
+ }
+ const projects=projectSet.size
+ const dayCount=days.size
  return {done,form:done>=24?2:done>=12?1:0,
+  stats:{days:dayCount,bestStreak,highDone,projects},
   quests:[['晨光起步','完成一項待辦',n,1],['穩定前進','完成三項待辦',n,3],['雙線出擊','在兩個清單各完成一項',today?.lists.size||0,2]],
-  badges:[['sun','初次出發','完成首項待辦',done>=1],['star','一鼓作氣','一天完成三項',best>=3],['list','左右開弓','同日完成兩份清單的待辦',span>=2],['calendar-days','日積月累','累積七天完成待辦',days.size>=7],['circle-check','森林守護','完成 12 項',done>=12],['star','星空領航','完成 24 項',done>=24]],
-  gear:[['scarf','綠巾',done>=3,'完成 3 項'],['star','星徽',done>=6,'完成 6 項'],['crown','皇冠',done>=9,'完成 9 項'],['bow','紅結',best>=3,'一天完成 3 項'],['leaf','新芽',span>=2,'同日完成兩份清單的待辦'],['moon','月冠',days.size>=7,'累積 7 天完成待辦']]}
+  badges:[
+   ['sun','初次出發','完成首項待辦',done>=1,'',Math.min(done,1),1],
+   ['star','一鼓作氣','一天完成三項',best>=3,'紅結',Math.min(best,3),3],
+   ['list','左右開弓','同日完成兩份清單的待辦',span>=2,'新芽',Math.min(span,2),2],
+   ['calendar-days','日積月累','累積七天完成待辦',dayCount>=7,'月冠',Math.min(dayCount,7),7],
+   ['circle-check','森林守護','完成 12 項',done>=12,'森翼進化',Math.min(done,12),12],
+   ['star','星空領航','完成 24 項',done>=24,'星耀進化',Math.min(done,24),24],
+   ['repeat','七日連擊','連續 7 天完成待辦',bestStreak>=7,'藍披風',Math.min(bestStreak,7),7],
+   ['calendar-days','半月行者','累積 14 天完成待辦',dayCount>=14,'探險帽',Math.min(dayCount,14),14],
+   ['calendar-days','月度常勝','累積 30 天完成待辦',dayCount>=30,'金眼鏡',Math.min(dayCount,30),30],
+   ['sun','六十堅持','累積 60 天完成待辦',dayCount>=60,'日輪光環',Math.min(dayCount,60),60],
+   ['repeat','三十連勝','連續 30 天完成待辦',bestStreak>=30,'火羽飾',Math.min(bestStreak,30),30],
+   ['circle-check','五十里程','累積完成 50 項待辦',done>=50,'翡翠徽章',Math.min(done,50),50],
+   ['star','百項大師','累積完成 100 項待辦',done>=100,'星辰權杖',Math.min(done,100),100],
+   ['star','雙百傳奇','累積完成 200 項待辦',done>=200,'銀河披肩',Math.min(done,200),200],
+   ['alarm-clock','關鍵戰神','完成 10 項重要待辦',highDone>=10,'勇者盾牌',Math.min(highDone,10),10],
+   ['users','專案統帥','完成 3 個不同專案的待辦',projects>=3,'指揮旗幟',Math.min(projects,3),3]
+  ],
+  gear:[
+   ['scarf','綠巾',done>=3,'完成 3 項'],
+   ['star','星徽',done>=6,'完成 6 項'],
+   ['crown','皇冠',done>=9,'完成 9 項'],
+   ['bow','紅結',best>=3,'一天完成 3 項'],
+   ['leaf','新芽',span>=2,'同日完成兩份清單的待辦'],
+   ['moon','月冠',dayCount>=7,'累積 7 天完成待辦'],
+   ['cape','藍披風',bestStreak>=7,'連續 7 天完成待辦'],
+   ['hat','探險帽',dayCount>=14,'累積 14 天完成待辦'],
+   ['glasses','金眼鏡',dayCount>=30,'累積 30 天完成待辦'],
+   ['halo','日輪光環',dayCount>=60,'累積 60 天完成待辦'],
+   ['phoenix','火羽飾',bestStreak>=30,'連續 30 天完成待辦'],
+   ['emerald','翡翠徽章',done>=50,'累積完成 50 項待辦'],
+   ['wand','星辰權杖',done>=100,'累積完成 100 項待辦'],
+   ['galaxy','銀河披肩',done>=200,'累積完成 200 項待辦'],
+   ['shield','勇者盾牌',highDone>=10,'完成 10 項重要待辦'],
+   ['banner','指揮旗幟',projects>=3,'完成 3 個不同專案的待辦']
+  ]}
 }

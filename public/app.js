@@ -425,7 +425,7 @@ $('#presentBar')?.addEventListener('click',e=>{
  if(e.target.id==='exitPresent'){presenting=false;render()}
 })
 function help(){
- if(desktop)return modal('日序 1.12.0 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
+ if(desktop)return modal('日序 1.13.0 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
  <p>提醒保存在這台電腦，不需連網。關閉或最小化視窗後，日序會留在右下角系統匣。按日序圖示即可開啟，按右鍵可完全結束。</p>
  <p>在鈴鐺設定中可測試通知、調整音效和登入時自動啟動。睡眠或關機期間無法準時通知，恢復執行後會補發未滿一小時的提醒。</p>
  <p>常用項目旁的鉛筆可以修改範本。點擊範本就會以所選分類和提醒時間加入待辦。</p>`)
@@ -678,8 +678,9 @@ function finish(t){
   const {level,xp,remaining}=growth(state.tasks.filter(x=>x.done).length)
   const after=journey(state.tasks)
   const reward=after.gear.filter((item,i)=>item[2]&&!before.gear[i][2]).map(item=>item[1])
+  const newBadges=after.badges.filter((item,i)=>item[3]&&!before.badges[i][3]).map(item=>item[1])
   if(after.form>before.form)reward.push(after.form===1?'森翼':'星耀')
-  toast((!t.done?'已還原待辦 · −10 XP':xp===0?'升級了！'+buddies[buddyKey()]+'達到 Lv. '+level+' · +10 XP':'+10 XP · 再完成 '+remaining+' 項就升級')+(reward.length?' · 解鎖'+reward.join('、'):''))
+  toast((!t.done?'已還原待辦 · −10 XP':xp===0?'升級了！'+buddies[buddyKey()]+'達到 Lv. '+level+' · +10 XP':'+10 XP · 再完成 '+remaining+' 項就升級')+(newBadges.length?' · 成就：'+newBadges.join('、'):'')+(reward.length?' · 獲得道具：'+reward.join('、'):''))
  }
  catch(e){alert(e.message)}
 }
@@ -1067,16 +1068,26 @@ function avatar(key,stage,gear=null,form=0){
  <ellipse cx="51" cy="89" rx="39" ry="6" fill="#184c48" opacity=".2"/>
  ${form?'<g fill="'+(form===2?'#ffe590':'#b4efcc')+'" stroke="'+(form===2?'#cc883b':'#359780')+'" stroke-width="1.6"><path d="M30 84Q2 86 2 55L19 65L12 56Q31 58 30 84Z"/><path d="M61 84Q96 87 97 46L77 62L84 45Q58 56 61 84Z"/></g>':''}
  ${form===2?'<ellipse cx="46" cy="11" rx="32" ry="7" fill="none" stroke="#ffcf53" stroke-width="4"/><path fill="#fff5af" stroke="#eca130" d="M88 12l3 9 7 3-7 3-3 9-3-9-7-3 7-3Z"/>':''}
+ ${gear?.includes('halo')?'<circle cx="46" cy="34" r="33" fill="none" stroke="#ffcf53" stroke-width="4" opacity=".9"/><path d="M46 -1v8M16 14l6 4M76 14l-6 4M8 36h8M84 36h-8" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round"/>':''}
+ ${gear?.includes('galaxy')?'<path fill="#4c3d91" stroke="#c084fc" stroke-width="1.3" d="M12 88Q8 58 28 54L64 54Q84 58 80 88Q46 97 12 88Z"/><g fill="#fef08a"><circle cx="22" cy="70" r="1.8"/><circle cx="72" cy="68" r="1.6"/><circle cx="32" cy="81" r="1.4"/><circle cx="64" cy="82" r="2"/></g>':''}
+ ${gear?.includes('cape')?'<path fill="#2d5fa1" stroke="#1e3a8a" stroke-width="1.2" d="M18 58Q6 72 8 88Q46 96 84 88Q86 72 74 58Z"/><path fill="#ffd458" d="M16 84Q46 91 76 84L75 88Q46 95 17 88Z"/>':''}
+ ${gear?.includes('phoenix')?'<g stroke="#ea580c" stroke-width="1.2"><path fill="#f97316" d="M26 56Q2 42 8 18Q22 30 30 48Z"/><path fill="#fde047" d="M22 50Q8 40 12 24Q20 34 26 48Z"/><path fill="#f97316" d="M66 56Q90 42 84 18Q70 30 62 48Z"/><path fill="#fde047" d="M70 50Q84 40 80 24Q72 34 66 48Z"/></g>':''}
  ${shapes[key]}
   <g fill="${key==='panda'?'#fff':'#462e26'}"><ellipse cx="30" cy="44" rx="3" ry="4"/><ellipse cx="62" cy="44" rx="3" ry="4"/></g>${key==='panda'?'<g fill="#28212a"><circle cx="30" cy="45" r="2.2"/><circle cx="62" cy="45" r="2.2"/></g>':''}<g opacity="${key==='owl'?0:1}"><path fill="#462e26" d="M41 51Q46 48 51 51Q46 60 41 51"/>
  <path d="M38 56Q42 61 46 56Q50 61 54 56" fill="none" stroke="#693b2d" stroke-width="1.7"/></g>
  <path stroke="#f89876" stroke-width="4" stroke-linecap="round" d="M22 51h5m38 0h5"/>
+ ${gear?.includes('glasses')?'<g fill="none" stroke="#eab308" stroke-width="2.4"><circle cx="30" cy="44" r="9.5" fill="#fffbeb" fill-opacity=".18"/><circle cx="62" cy="44" r="9.5" fill="#fffbeb" fill-opacity=".18"/><path d="M39.5 44h13M13 42l7.5 1.5M79 42l-7.5 1.5"/></g>':''}
+ ${gear?.includes('hat')?'<g><ellipse cx="46" cy="24" rx="31" ry="6" fill="#8b5a2b"/><path fill="#a46c36" d="M25 23Q29 4 46 5Q63 4 67 23Z"/><rect x="25" y="18" width="42" height="4.5" rx="2" fill="#d99b52"/></g>':''}
  ${wears('scarf',1)?'<path fill="#087969" d="M24 63Q47 72 68 63L67 71L78 80L63 81L58 73Q38 76 24 70Z"/>':''}
  ${wears('star',2)?'<path fill="#ffd35b" d="M46 63l3 5 6 1-5 4 1 6-5-3-6 3 1-6-4-4 6-1Z"/>':''}
  ${wears('crown',3)?'<path fill="#ffce45" stroke="#bd732c" stroke-width="1.3" d="M33 24L29 9L40 15L46 3L52 15L63 9L59 24Z"/>':''}
  ${gear?.includes('bow')?'<path fill="#cd4256" d="M45 70Q22 55 28 81L46 75L64 81Q70 55 45 70"/><circle cx="46" cy="72" r="5" fill="#ff9c77"/>':''}
  ${gear?.includes('leaf')?'<path fill="#58b557" d="M46 23Q19 21 24 5Q45 4 46 23Q48 3 68 5Q66 22 46 23"/>':''}
- ${gear?.includes('moon')?'<path fill="#ffd458" stroke="#be7d29" d="M50 3A12 12 0 1 0 59 19Q41 23 50 3Z"/>':''}</svg>`
+ ${gear?.includes('moon')?'<path fill="#ffd458" stroke="#be7d29" d="M50 3A12 12 0 1 0 59 19Q41 23 50 3Z"/>':''}
+ ${gear?.includes('emerald')?'<g><polygon points="46,60 55,69 46,81 37,69" fill="#10b981" stroke="#065f46" stroke-width="1.4"/><polygon points="46,63 51,69 46,74 41,69" fill="#a7f3d0"/></g>':''}
+ ${gear?.includes('wand')?'<g><path d="M74 84L88 38" stroke="#b45309" stroke-width="3.2" stroke-linecap="round"/><path fill="#fde047" stroke="#ca8a04" stroke-width="1.2" d="M88 26l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z"/></g>':''}
+ ${gear?.includes('shield')?'<g><path fill="#0f766e" stroke="#f59e0b" stroke-width="2" d="M6 56H24V68Q24 80 15 84Q6 80 6 68Z"/><path d="M15 61v17M10 68h10" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></g>':''}
+ ${gear?.includes('banner')?'<g><path d="M78 86V22" stroke="#92400e" stroke-width="3" stroke-linecap="round"/><path fill="#107867" stroke="#fbbf24" stroke-width="1.4" d="M79 25L98 33L79 44Z"/><circle cx="78" cy="21" r="2.6" fill="#fbbf24"/></g>':''}</svg>`
 }
 function companion(done){
  const {level,xp,remaining,stage}=growth(done)
@@ -1097,14 +1108,16 @@ function companion(done){
    content=options(Object.entries(buddies).map(([id,name])=>card('data-buddy="'+id+'"',name,avatar(id,stage,gear,form),key===id)).join(''))+
    '<h3>角色進化</h3><div class="milestones">'+options(['湖畔','森翼','星耀'].map((name,i)=>card('data-form="'+i+'"',name,avatar(key,stage,gear,i),form===i,i>info.form?'完成 '+i*12+' 項':'')).join(''))+'</div><p>切換夥伴與型態會保留進度。每 3 項升一級，預設自動進化。</p>'
    if(Number.isInteger(state.form))content+='<button type="button" data-form="auto">恢復自動進化</button>'
-  }else if(tab==='裝備'){
-   content=options(info.gear.map(([id,name,ok,rule])=>card('data-gear="'+id+'"',name,avatar(key,stage,[id],form),worn?.[0]===id,ok?'':rule)).join(''))+
-   `<div class="wrap"><button type="button" data-gear="auto" aria-pressed="${!gear}">自動搭配</button><button type="button" data-gear="none" aria-pressed="${gear?.length===0}">卸下裝備</button></div><p>選擇單件穿戴，或自動搭配等級解鎖的綠巾、星徽和皇冠。</p>`
-  }else if(tab==='每日'){
-   content='<h3>每日任務 · '+new Date().toLocaleDateString('zh-TW')+'</h3>'+info.quests.map(([name,rule,n,goal],i)=>`<div class="quest"><b>${name}</b><strong>${n>=goal?'✓ 完成':n+' / '+goal}</strong><small>${rule} · ${['初次出發徽章','紅結','新芽'][i]}</small><progress value="${Math.min(n,goal)}" max="${goal}"></progress></div>`).join('')+'<p>每天午夜重設。符合條件就會自動收藏獎勵，無須領取。累積 7 天完成待辦可獲得月冠。</p>'
-  }else{
-   content='<h3>成就徽章　'+info.badges.filter(b=>b[3]).length+' / '+info.badges.length+'</h3><div class="medals">'+info.badges.map(([symbol,name,rule,ok])=>`<div class="${ok?'unlocked':''}">${icon(symbol)}<b>${name}</b><small>${rule}</small><small>${ok?'✓ 已獲得':'尚未解鎖'}</small></div>`).join('')+'</div>'
-  }
+   }else if(tab==='裝備'){
+    content=`<h3>道具衣櫃　${info.gear.filter(g=>g[2]).length} / ${info.gear.length}</h3>`+options(info.gear.map(([id,name,ok,rule])=>card('data-gear="'+id+'"',name,avatar(key,stage,[id],form),worn?.[0]===id,ok?'':rule)).join(''))+
+    `<div class="wrap"><button type="button" data-gear="auto" aria-pressed="${!gear}">自動搭配</button><button type="button" data-gear="none" aria-pressed="${gear?.length===0}">卸下裝備</button></div><p>選擇單件穿戴，或自動搭配等級解鎖的綠巾、星徽和皇冠。完成長期成就可解鎖更多限定道具。</p>`
+   }else if(tab==='每日'){
+    content='<h3>每日任務 · '+new Date().toLocaleDateString('zh-TW')+'</h3>'+info.quests.map(([name,rule,n,goal],i)=>`<div class="quest"><b>${name}</b><strong>${n>=goal?'✓ 完成':n+' / '+goal}</strong><small>${rule} · ${['初次出發徽章','紅結','新芽'][i]}</small><progress value="${Math.min(n,goal)}" max="${goal}"></progress></div>`).join('')+'<p>每天午夜重設。符合條件就會自動收藏獎勵，無須領取。累積 7 天完成待辦可獲得月冠。</p>'
+   }else{
+    content=`<h3>成就徽章　${info.badges.filter(b=>b[3]).length} / ${info.badges.length}</h3>
+    <p class="medalStats">活躍 ${info.stats.days} 天 · 最長連擊 ${info.stats.bestStreak} 天 · 重要 ${info.stats.highDone} 項 · 專案 ${info.stats.projects} 個</p>
+    <div class="medals">`+info.badges.map(([symbol,name,rule,ok,reward,cur,goal])=>`<div class="${ok?'unlocked':''}">${icon(symbol)}<b>${name}</b><small>${rule}</small>${goal?`<progress value="${cur}" max="${goal}"></progress><small>${cur} / ${goal}</small>`:''}${reward?`<span class="medalReward">道具：${reward}</span>`:''}<small>${ok?'✓ 已獲得':'尚未解鎖'}</small></div>`).join('')+'</div>'
+   }
   modal('夥伴小屋',`<div class="portrait">${face}<strong>Lv. ${level} · ${title}</strong><span>累積 ${done*10} XP　再完成 ${remaining} 項升級</span></div>
    <div class="petTabs">${['角色','裝備','每日','徽章'].map(t=>`<button type="button" data-pet-tab="${t}" aria-pressed="${tab===t}">${t}</button>`).join('')}</div>
    ${content}<p>進度依保留的完成紀錄計算，刪除或還原待辦會重新計算獎勵。</p>`)
