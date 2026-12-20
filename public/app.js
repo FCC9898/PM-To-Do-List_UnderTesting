@@ -13,8 +13,9 @@ const desktop=window.daylistDesktop
 const initial=desktop?.load()
 const animalBuddies={fox:'小狐',cat:'小貓',panda:'熊貓',bunny:'小兔',bear:'小熊',owl:'小鴞'}
 const robotBuddies={bit:'小比',nova:'諾娃',gear:'齒輪',volt:'伏特',echo:'回音',aegis:'神盾'}
-const buddies={...animalBuddies,...robotBuddies}
-const robotKeys=new Set(Object.keys(robotBuddies))
+const animeBuddies={momo:'桃桃',sora:'晴空',yuna:'柚奈',ren:'蓮',haru:'晴陽',kuro:'黑羽'}
+const buddies={...animalBuddies,...robotBuddies,...animeBuddies}
+const customFaceKeys=new Set([...Object.keys(robotBuddies),...Object.keys(animeBuddies)])
 const buddyKey=()=>Object.hasOwn(buddies,state.buddy)?state.buddy:'fox'
 function loadLocal(){
  try{const raw=localStorage.getItem('daylist');return raw?JSON.parse(raw):null}catch{return null}
@@ -428,7 +429,7 @@ $('#presentBar')?.addEventListener('click',e=>{
  if(e.target.id==='exitPresent'){presenting=false;render()}
 })
 function help(){
- if(desktop)return modal('日序 1.14.0 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
+ if(desktop)return modal('日序 1.15.0 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
  <p>提醒保存在這台電腦，不需連網。關閉或最小化視窗後，日序會留在右下角系統匣。按日序圖示即可開啟，按右鍵可完全結束。</p>
  <p>在鈴鐺設定中可測試通知、調整音效和登入時自動啟動。睡眠或關機期間無法準時通知，恢復執行後會補發未滿一小時的提醒。</p>
  <p>常用項目旁的鉛筆可以修改範本。點擊範本就會以所選分類和提醒時間加入待辦。</p>`)
@@ -1032,6 +1033,20 @@ installCenter({state,esc,toast,chosen:()=>chosen,desktop,mode:value=>{
 
 function avatar(key,stage,gear=null,form=0){
  const wears=(id,min)=>gear?gear.includes(id):stage>=min
+ const chibi=({eye,mouth='smile',outfit,trim,backHair,frontHair,accent=''})=>`${backHair}
+  <ellipse cx="46" cy="75" rx="19" ry="13" fill="${outfit}" stroke="${trim}" stroke-width="1.5"/>
+  <ellipse cx="26" cy="73" rx="6" ry="4.5" fill="#fff0e4" stroke="#e2bba8" stroke-width="1"/>
+  <ellipse cx="66" cy="73" rx="6" ry="4.5" fill="#fff0e4" stroke="#e2bba8" stroke-width="1"/>
+  <ellipse cx="37" cy="86" rx="5.5" ry="3.5" fill="${trim}"/><ellipse cx="55" cy="86" rx="5.5" ry="3.5" fill="${trim}"/>
+  <path d="M36 64Q46 70 56 64" fill="none" stroke="${trim}" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="46" cy="43" r="28" fill="#fff3ea" stroke="#e5c1ae" stroke-width="1.4"/>
+  <g><ellipse cx="31" cy="44" rx="7.2" ry="8.4" fill="#2c2233"/><ellipse cx="61" cy="44" rx="7.2" ry="8.4" fill="#2c2233"/>
+   <ellipse cx="31" cy="46.5" rx="5.6" ry="5" fill="${eye}"/><ellipse cx="61" cy="46.5" rx="5.6" ry="5" fill="${eye}"/>
+   <circle cx="28.6" cy="40.5" r="2.6" fill="#fff"/><circle cx="58.6" cy="40.5" r="2.6" fill="#fff"/>
+   <circle cx="33.5" cy="47.5" r="1.4" fill="#fff" opacity=".9"/><circle cx="63.5" cy="47.5" r="1.4" fill="#fff" opacity=".9"/></g>
+  <ellipse cx="21" cy="52" rx="4.5" ry="2.6" fill="#ff9eb5" opacity=".55"/><ellipse cx="71" cy="52" rx="4.5" ry="2.6" fill="#ff9eb5" opacity=".55"/>
+  ${mouth==='cat'?'<path d="M41.5 55.5Q43.8 59 46 56Q48.2 59 50.5 55.5" fill="none" stroke="#8a4f5e" stroke-width="1.8" stroke-linecap="round"/>':'<path d="M41 55.5Q46 60 51 55.5" fill="none" stroke="#8a4f5e" stroke-width="1.8" stroke-linecap="round"/>'}
+  ${frontHair}${accent}`
  const shapes={
  bear:`<g fill="#a5613e"><circle cx="19" cy="25" r="14"/><circle cx="73" cy="25" r="14"/><rect x="21" y="55" width="50" height="36" rx="17"/></g>
  <g fill="#f6bb88"><circle cx="19" cy="25" r="8"/><circle cx="73" cy="25" r="8"/><ellipse cx="46" cy="78" rx="13" ry="11"/></g>
@@ -1113,7 +1128,31 @@ function avatar(key,stage,gear=null,form=0){
  <polygon points="46,66 54,71 54,80 46,85 38,80 38,71" fill="#10b981" stroke="#a7f3d0" stroke-width="1.3"/>
  <path d="M22 22L46 15L70 22L74 52L62 64H30L18 52Z" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>
  <path d="M25 34L46 31L67 34L64 50L46 54L28 50Z" fill="#064e3b"/>
- <polygon points="30,41 41,41 38,46 31,45" fill="#34d399"/><polygon points="62,41 51,41 54,46 61,45" fill="#34d399"/>`
+ <polygon points="30,41 41,41 38,46 31,45" fill="#34d399"/><polygon points="62,41 51,41 54,46 61,45" fill="#34d399"/>`,
+ momo:chibi({eye:'#ec4899',mouth:'cat',outfit:'#fdf2f8',trim:'#f472b6',
+  backHair:`<ellipse cx="14" cy="52" rx="10" ry="19" transform="rotate(14 14 52)" fill="#f9a8d4" stroke="#db2777" stroke-width="1.3"/><ellipse cx="78" cy="52" rx="10" ry="19" transform="rotate(-14 78 52)" fill="#f9a8d4" stroke="#db2777" stroke-width="1.3"/>`,
+  frontHair:`<path d="M16 40Q14 10 46 10Q78 10 76 40Q68 29 58 34Q52 24 46 35Q40 24 34 34Q24 29 16 40Z" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.4"/>`,
+  accent:`<path d="M19 31Q11 26 14 37L21 34Z" fill="#f43f5e"/><path d="M73 31Q81 26 78 37L71 34Z" fill="#f43f5e"/>`}),
+ sora:chibi({eye:'#0284c7',mouth:'smile',outfit:'#e0f2fe',trim:'#0284c7',
+  backHair:`<path d="M16 44Q12 66 26 69L66 69Q80 66 76 44Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.3"/>`,
+  frontHair:`<path d="M16 42Q15 11 46 11Q77 11 76 42Q67 28 57 35Q46 21 34 35Q24 28 16 42Z" fill="#7dd3fc" stroke="#0284c7" stroke-width="1.4"/><path d="M46 12Q50 2 58 6Q52 10 49 14" fill="none" stroke="#0284c7" stroke-width="2.6" stroke-linecap="round"/>`,
+  accent:`<path fill="#fde047" stroke="#ca8a04" stroke-width=".9" d="M64 25l2 4 4.5.5-3.3 3 1 4.5-4.2-2.2-4.2 2.2 1-4.5-3.3-3 4.5-.5Z"/>`}),
+ yuna:chibi({eye:'#7c3aed',mouth:'cat',outfit:'#f5f3ff',trim:'#8b5cf6',
+  backHair:`<path d="M14 40Q8 76 24 85L68 85Q84 76 78 40Z" fill="#c4b5fd" stroke="#7c3aed" stroke-width="1.3"/>`,
+  frontHair:`<path d="M16 43Q16 10 46 10Q76 10 76 43Q67 26 53 35Q44 26 30 37Q22 30 16 43Z" fill="#ddd6fe" stroke="#7c3aed" stroke-width="1.4"/>`,
+  accent:`<circle cx="25" cy="30" r="3.4" fill="#fde68a" stroke="#d97706" stroke-width=".9"/><circle cx="29" cy="27" r="2.2" fill="#fbcfe8"/>`}),
+ ren:chibi({eye:'#2563eb',mouth:'smile',outfit:'#ccfbf1',trim:'#0f766e',
+  backHair:`<path d="M16 40Q14 14 46 12Q78 14 76 40Z" fill="#2563eb"/>`,
+  frontHair:`<path d="M15 41L19 25L29 14L44 10L62 12L74 23L77 41Q68 27 59 35L52 24L45 36L35 23L27 35Q21 29 15 41Z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.4"/><path d="M44 11Q38 3 31 6" fill="none" stroke="#1d4ed8" stroke-width="2.6" stroke-linecap="round"/>`,
+  accent:`<rect x="40" y="67" width="12" height="3.5" rx="1.6" fill="#0d9488"/>`}),
+ haru:chibi({eye:'#d97706',mouth:'smile',outfit:'#ecfccb',trim:'#65a30d',
+  backHair:`<circle cx="22" cy="29" r="11" fill="#f59e0b"/><circle cx="70" cy="29" r="11" fill="#f59e0b"/>`,
+  frontHair:`<path d="M16 41Q12 22 27 16Q36 7 50 10Q67 8 74 21Q80 30 76 41Q66 28 57 35Q46 23 36 35Q25 27 16 41Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.4"/>`,
+  accent:`<path d="M35 67h22" stroke="#84cc16" stroke-width="2.2" stroke-linecap="round"/>`}),
+ kuro:chibi({eye:'#06b6d4',mouth:'cat',outfit:'#1e293b',trim:'#14b8a6',
+  backHair:`<path d="M15 44Q13 13 46 11Q79 13 77 44Z" fill="#0f172a"/>`,
+  frontHair:`<path d="M15 42L21 20L36 12L50 11L68 18L77 42Q69 27 59 35L48 20L40 37L29 25Q22 30 15 42Z" fill="#334155" stroke="#0f172a" stroke-width="1.4"/>`,
+  accent:`<path d="M40 65l6 6 6-6" fill="none" stroke="#2dd4bf" stroke-width="2.2" stroke-linecap="round"/>`})
  }
  return `<svg class="fox" viewBox="0 0 100 98" aria-hidden="true">
  <ellipse cx="51" cy="89" rx="39" ry="6" fill="#184c48" opacity=".2"/>
@@ -1124,7 +1163,7 @@ function avatar(key,stage,gear=null,form=0){
  ${gear?.includes('cape')?'<path fill="#2d5fa1" stroke="#1e3a8a" stroke-width="1.2" d="M18 58Q6 72 8 88Q46 96 84 88Q86 72 74 58Z"/><path fill="#ffd458" d="M16 84Q46 91 76 84L75 88Q46 95 17 88Z"/>':''}
  ${gear?.includes('phoenix')?'<g stroke="#ea580c" stroke-width="1.2"><path fill="#f97316" d="M26 56Q2 42 8 18Q22 30 30 48Z"/><path fill="#fde047" d="M22 50Q8 40 12 24Q20 34 26 48Z"/><path fill="#f97316" d="M66 56Q90 42 84 18Q70 30 62 48Z"/><path fill="#fde047" d="M70 50Q84 40 80 24Q72 34 66 48Z"/></g>':''}
  ${shapes[key]}
- ${robotKeys.has(key)?'':`<g fill="${key==='panda'?'#fff':'#462e26'}"><ellipse cx="30" cy="44" rx="3" ry="4"/><ellipse cx="62" cy="44" rx="3" ry="4"/></g>${key==='panda'?'<g fill="#28212a"><circle cx="30" cy="45" r="2.2"/><circle cx="62" cy="45" r="2.2"/></g>':''}<g opacity="${key==='owl'?0:1}"><path fill="#462e26" d="M41 51Q46 48 51 51Q46 60 41 51"/>
+ ${customFaceKeys.has(key)?'':`<g fill="${key==='panda'?'#fff':'#462e26'}"><ellipse cx="30" cy="44" rx="3" ry="4"/><ellipse cx="62" cy="44" rx="3" ry="4"/></g>${key==='panda'?'<g fill="#28212a"><circle cx="30" cy="45" r="2.2"/><circle cx="62" cy="45" r="2.2"/></g>':''}<g opacity="${key==='owl'?0:1}"><path fill="#462e26" d="M41 51Q46 48 51 51Q46 60 41 51"/>
  <path d="M38 56Q42 61 46 56Q50 61 54 56" fill="none" stroke="#693b2d" stroke-width="1.7"/></g>
  <path stroke="#f89876" stroke-width="4" stroke-linecap="round" d="M22 51h5m38 0h5"/>`}
  ${gear?.includes('glasses')?'<g fill="none" stroke="#eab308" stroke-width="2.4"><circle cx="30" cy="44" r="9.5" fill="#fffbeb" fill-opacity=".18"/><circle cx="62" cy="44" r="9.5" fill="#fffbeb" fill-opacity=".18"/><path d="M39.5 44h13M13 42l7.5 1.5M79 42l-7.5 1.5"/></g>':''}
@@ -1158,6 +1197,7 @@ function companion(done){
   if(tab==='角色'){
    content='<h4 class="seriesTitle">動物夥伴</h4>'+options(Object.entries(animalBuddies).map(([id,name])=>card('data-buddy="'+id+'"',name,avatar(id,stage,gear,form),key===id)).join(''))+
    '<h4 class="seriesTitle">機器人系列</h4>'+options(Object.entries(robotBuddies).map(([id,name])=>card('data-buddy="'+id+'"',name,avatar(id,stage,gear,form),key===id)).join(''))+
+   '<h4 class="seriesTitle">萌系動漫（女 3 · 男 3）</h4>'+options(Object.entries(animeBuddies).map(([id,name])=>card('data-buddy="'+id+'"',name,avatar(id,stage,gear,form),key===id)).join(''))+
    '<h3>角色進化</h3><div class="milestones">'+options(['湖畔','森翼','星耀'].map((name,i)=>card('data-form="'+i+'"',name,avatar(key,stage,gear,i),form===i,i>info.form?'完成 '+i*12+' 項':'')).join(''))+'</div><p>切換夥伴與型態會保留進度。每 3 項升一級，預設自動進化。</p>'
    if(Number.isInteger(state.form))content+='<button type="button" data-form="auto">恢復自動進化</button>'
    }else if(tab==='裝備'){
