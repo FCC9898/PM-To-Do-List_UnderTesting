@@ -24,6 +24,7 @@ if(desktop){
  if(!initial.data)state.enabled=true
 }
 state.company??=!!desktop
+if(state.enterprise)state.company=true
 state.bundles??=[
  {name:'缺陷追蹤',steps:['確認問題描述與重現步驟','確認負責人','收集 Log','分析根本原因','確認修正計畫','安排回歸測試','確認結案']},
  {name:'會議管理',steps:['準備議程','確認與會者','整理會議紀錄','分派行動項目','追蹤結果']},
@@ -90,9 +91,14 @@ function matches(t,v){
  if(v==='future')return [...schedule(t),t.deadline].some(d=>d>Date.now())
  return v==='all'||t.list===v
 }
+import {installPM,assistantLine} from './pm.js'
+const pm=installPM({state,save,modal,toast,esc,uid,edit,desktop})
+$('#pm').onclick=()=>pm('今日')
 const drawTasks=taskView($('#tasks'))
 let filteredOpen=[],lastJourney
 function render(){
+ document.body.classList.toggle('economy',!!(state.economy||state.enterprise))
+ $('#security').textContent=state.enterprise?'企業防護中':'安全與通知'
  $('#date').textContent=new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'long'})
  const counts=new Map()
  for(const task of state.tasks)if(!task.done)counts.set(task.list,(counts.get(task.list)||0)+1)
@@ -120,6 +126,7 @@ function render(){
  const total=state.tasks.length,done=state.tasks.filter(t=>t.done).length
  $('#title').textContent=views[current]?.[1]||list(current)?.name||''
  companion(done)
+ $('#pmLine').textContent=assistantLine(state.tasks,buddies[buddyKey()])
  $('#progress').textContent=`全部 ${total} 項　·　已完成 ${done} 項`
  $('#bar').style.width=(total?done/total*100:0)+'%'
  $('#chosen').textContent=list(chosen)?.name||state.lists[0].name
@@ -441,7 +448,7 @@ $('#presentBar')?.addEventListener('click',e=>{
  if(e.target.id==='exitPresent'){presenting=false;render()}
 })
 function help(){
- if(desktop)return modal('日序 1.16.0 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
+ if(desktop)return modal('日序 1.17.0 · Windows',`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
  <p>提醒保存在這台電腦，不需連網。關閉或最小化視窗後，日序會留在右下角系統匣。按日序圖示即可開啟，按右鍵可完全結束。</p>
  <p>在鈴鐺設定中可測試通知、調整音效和登入時自動啟動。睡眠或關機期間無法準時通知，恢復執行後會補發未滿一小時的提醒。</p>
  <p>常用項目旁的鉛筆可以修改範本。點擊範本就會以所選分類和提醒時間加入待辦。</p>`)
@@ -516,6 +523,11 @@ function desktopSettings(){
  const q=state.quiet||{enabled:false,start:'18:30',end:'08:30',weekends:true}
  const m=state.morning||{enabled:false,time:'09:00'}
  modal('Windows 通知設定',`
+  ${sw('enterprise','企業安全模式',state.enterprise)}
+  <p>啟用後阻擋日序視窗的外部網路、連結、語音及自動讀取剪貼簿，強制隱藏通知內容、停用全域快捷鍵與動畫。匯入請手動貼上。</p>
+  ${sw('privateAlerts','隱藏通知內容',state.privateAlerts)}
+  ${sw('noShortcut','停用全域快捷鍵',state.noShortcut)}
+  ${sw('economy','低資源模式（停用動畫）',state.economy)}
   ${sw('enabled','離線桌面提醒',state.enabled)}
   ${sw('sound','播放系統通知音效',state.sound)}
   ${sw('autoStart','登入 Windows 時自動啟動',state.autoStart)}
@@ -525,10 +537,14 @@ function desktopSettings(){
   ${sw('quietWeekends','週末全日勿擾',q.weekends)}
   ${sw('morningEnabled','每日晨間摘要通知',m.enabled)}
   <label>晨間通知時間<input type="time" id="morningTime" value="${esc(m.time)}"></label>
+  ${sw('wrapEnabled','下班整理提醒',state.wrapup?.enabled)}
+  <label>提醒時間<input type="time" id="wrapTime" value="${esc(state.wrapup?.time||'17:30')}"></label>
   </details>
   <p>關閉或最小化視窗會保留日序在系統匣。完全結束後將停止提醒。</p>
   <p>若收不到測試通知，請檢查 Windows 的「系統 → 通知」、音效及勿擾模式。</p>`,()=>{
-   for(const key of ['enabled','sound','autoStart'])state[key]=$('#'+key).checked
+   for(const key of ['enabled','sound','autoStart','enterprise','privateAlerts','noShortcut','economy'])state[key]=$('#'+key).checked
+   if(state.enterprise){recognition?.abort();state.company=true}
+   state.wrapup={enabled:$('#wrapEnabled').checked,time:$('#wrapTime').value||'17:30'}
    state.quiet={enabled:$('#quietEnabled').checked,start:$('#quietStart').value||'18:30',end:$('#quietEnd').value||'08:30',weekends:$('#quietWeekends').checked}
    state.morning={enabled:$('#morningEnabled').checked,time:$('#morningTime').value||'09:00'}
    save()
@@ -897,7 +913,7 @@ function summary(){
  $('#export').onclick=()=>{
   const a=document.createElement('a')
   const {tasks,lists,templates,presets,bundles}=state
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({tasks,lists,templates,presets,bundles,buddy:buddyKey(),outfit:state.outfit,form:state.form},null,2)],{type:'application/json'}))
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({tasks,lists,templates,presets,bundles,pm:state.pm,buddy:buddyKey(),outfit:state.outfit,form:state.form},null,2)],{type:'application/json'}))
   a.download='Daylist-'+local(Date.now()).slice(0,10)+'.json'
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
  }
@@ -930,7 +946,7 @@ document.addEventListener('click',e=>{
 function showAlarm(id){
  if(document.querySelector('dialog[open]'))return
  if(id==='import')return $('.importLink').click()
- if(id==='summary')return summary()
+ if(id==='summary'||id==='wrapup')return pm('今日')
  if(id==='quick'){$('#task').focus();return}
  if(typeof id==='string'&&id.startsWith('draft:')){
   const text=id.slice(6)
@@ -1015,6 +1031,7 @@ async function restore(file){
 }
 
 installCenter({state,esc,toast,chosen:()=>chosen,desktop,mode:value=>{
+ if(!value&&state.enterprise){alert('請先從通知設定關閉企業安全模式。');return}
  if(value&&!desktop&&(state.enabled||state.cancel)){alert('請先在通知設定停用推播，確認取消同步後再啟用公司模式。');return}
  if(value)recognition?.abort()
  state.company=value;save()

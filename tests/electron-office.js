@@ -68,6 +68,18 @@ try{
  await page.waitForSelector('#buddy .fox')
  assert.match(await page.innerText('#buddy'),/熊貓/)
  assert.equal(await page.evaluate(()=>window.daylistDesktop.load().data.buddy),'panda')
+ await page.click('header [data-action=notify]')
+ await page.check('#enterprise')
+ await page.click('#actions .primary')
+ await page.reload()
+ await page.waitForSelector('#buddy .fox')
+ assert.equal(await page.innerText('#security'),'企業防護中')
+ assert.equal(await page.evaluate(()=>window.daylistDesktop.load().data.company),true)
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{readText:async()=>{window.readAttempt=true;return ''}}}))
+ await page.keyboard.press('Control+Shift+KeyV')
+ await page.waitForSelector('#pasteArea')
+ assert.equal(await page.evaluate(()=>!!window.readAttempt),false)
+ assert.match(await page.innerText('#notice'),/手動貼上/)
  console.log('Electron workbench and character selection passed')
 }catch(e){console.error((await (await app.firstWindow()).innerText('body')).slice(-260));throw e}
 finally{await app.close();fs.rmSync(dir,{recursive:true,force:true})}

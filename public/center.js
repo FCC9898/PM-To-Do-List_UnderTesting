@@ -181,6 +181,7 @@ export function installCenter({state,esc,commit,chosen,mode,desktop,toast}){
   if(!(e.ctrlKey||e.metaKey)||!e.shiftKey||e.key.toLowerCase()!=='v'||document.querySelector('dialog[open]'))return
   e.preventDefault()
   if(!open())return
+  if(state.enterprise){$('#pasteArea').focus();say('企業安全模式請按 Ctrl + V 手動貼上。');return}
   const id=session
   try{const text=await clipboardText();if(dlg.open&&id===session){$('#pasteArea').value=text;run({text})}}
   catch{if(dlg.open&&id===session)say('請在文字框按 Ctrl + V 貼上。')}

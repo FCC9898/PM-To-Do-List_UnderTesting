@@ -336,3 +336,16 @@ body.presenting #buddy,body.presenting #brief,body.presenting .shortcuts,body.pr
 .taskPager[hidden]{display:none}
 body.quickbar{flex-direction:column}
 #quickError{font-size:13px;color:var(--ink);max-width:100%;overflow-wrap:anywhere}
+#pm{width:100%;justify-content:flex-start;background:var(--light);color:var(--active-ink);padding:10px 14px;margin-bottom:12px}
+#pm span{overflow:hidden;text-overflow:ellipsis}
+#pm svg{margin-left:auto;width:15px}
+.presenting #pm{display:none}
+.economy *{animation:none!important;transition:none!important}
+.pmNav,.pmStats{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+.pmNav button{padding:7px 10px;flex:auto}
+.pmStats b{flex:1;text-align:center;padding:12px 2px;background:var(--light);color:var(--active-ink);border-radius:12px;font-size:13px}
+.pmCard,.pmTask{display:block;width:100%;text-align:left;border:1px solid var(--border);border-radius:14px;padding:12px;margin:8px 0;overflow-wrap:anywhere;white-space:normal}
+.pmCard b,.pmCard small{display:block}
+.pmCard small{color:var(--muted)}
+#pmBody .wrap{gap:6px}
+#pmBody .wrap button{background:var(--soft);color:var(--ink)}

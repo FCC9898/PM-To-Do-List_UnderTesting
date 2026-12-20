@@ -77,12 +77,13 @@ function openQuick(){
  quickWin.loadURL('daylist://app/quick.html')
 }
 function notify(body,sound,taskId){
+ if(data?.enterprise||data?.privateAlerts)body='請開啟日序查看提醒。'
  const title='日序 · 待辦提醒'
  const balloon=()=>tray.displayBalloon({title,content:body,icon,noSound:!sound})
  if(!Notification.isSupported())return balloon()
  try{
   if(live.size>32){const oldest=live.values().next().value;live.delete(oldest)}
-  const opts=(process.platform==='win32'&&taskId&&taskId!=='summary')
+  const opts=(process.platform==='win32'&&taskId&&!['summary','wrapup'].includes(taskId)&&!data?.enterprise)
    ?{toastXml:buildToastXml({title,body,taskId,sound})}
    :{title,body,icon,silent:!sound}
   let item
@@ -133,6 +134,7 @@ function handleProtocol(argv=[]){
   const op=u.searchParams.get('op'),taskId=u.searchParams.get('id')
   if(!taskId)return true
   if(op==='open'){open(taskId);return true}
+  if(data.enterprise)return true
   if(op==='snooze15'||op==='done'){
    const now=Date.now()
    const next=applyAction(data,op,taskId,now)
@@ -191,7 +193,17 @@ function shortcut(){
  fs.mkdirSync(programs,{recursive:true})
  return shell.writeShortcutLink(path.join(programs,'日序 Daylist.lnk'),'create',{target:process.execPath,appUserModelId:id,icon:process.execPath,iconIndex:0})
 }
+function configureShortcut(){
+ const key='CommandOrControl+Shift+Space'
+ if(data?.enterprise||data?.noShortcut)globalShortcut.unregister(key)
+ else if(!globalShortcut.isRegistered(key))globalShortcut.register(key,openQuick)
+}
 async function start(){
+ const session=require('electron').session.defaultSession
+ session.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*','ftp://*/*']},
+  (_,cb)=>cb({cancel:!!data?.enterprise}))
+ session.setPermissionCheckHandler((_,permission)=>permission==='notifications'||(!data?.enterprise&&permission==='clipboard-read'))
+ session.setPermissionRequestHandler((_,permission,cb)=>cb(permission==='notifications'||(!data?.enterprise&&permission==='clipboard-read')))
  protocol.handle('daylist',req=>{
   const url=new URL(req.url)
   const name=url.pathname==='/'?'index.html':url.pathname.slice(1)
@@ -254,6 +266,7 @@ async function start(){
    const updated=update(data,next,now)
    const {sent,alerts}=collect(updated,now)
    persist({...updated,sent})
+   configureShortcut()
    scheduleWake(now)
    deliver(alerts)
    broadcastSync(e.sender)
@@ -262,6 +275,7 @@ async function start(){
  })
  ipcMain.handle('test',(_,sound)=>notify('這是測試通知',sound))
  ipcMain.handle('openLink',async(_,raw)=>{
+  if(data?.enterprise)throw Error('企業安全模式已停用外部連結與路徑')
   const target=String(raw||'').trim()
   if(!target||target.length>500)throw Error('無效的連結或路徑')
   if(/^https?:\/\//i.test(target)){
@@ -283,7 +297,7 @@ async function start(){
  ipcMain.on('closeQuick',()=>{if(quickWin&&!quickWin.isDestroyed())quickWin.destroy()})
  ipcMain.on('backupDays',e=>{e.returnValue=store.days()})
  ipcMain.on('backupData',(e,day)=>{e.returnValue=store.backup(day)||null})
- globalShortcut.register('CommandOrControl+Shift+Space',openQuick)
+ configureShortcut()
  if(!handleProtocol(process.argv)&&(!process.argv.includes('--tray')||!data))buildWindow()
  tick()
  powerMonitor.on('resume',tick)

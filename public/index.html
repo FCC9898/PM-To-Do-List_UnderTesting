@@ -19,7 +19,7 @@
 <button data-action="owners"><i data-icon="users"></i>PM 專案工作台</button>
 <button data-action="present"><i data-icon="external-link"></i>會議分享模式</button>
 <button data-action="weekly"><i data-icon="notebook-pen"></i>本週報告</button>
-<button data-action="notify"><i data-icon="bell"></i>通知設定<span id="status"></span></button>
+<button data-action="notify"><i data-icon="bell"></i><span id="security">安全與通知</span><span id="status"></span></button>
 <button data-action="help"><i data-icon="circle-help"></i>使用說明</button>
 </div></aside>
 <main>
@@ -30,6 +30,7 @@
 <input type="search" hidden id="search" placeholder="搜尋全部待辦…" aria-label="搜尋全部待辦">
 <section class="hero"><button id="buddy" aria-label="查看角色成長"></button><h1 id="title"></h1><div id="progress"></div><div class="track"><div id="bar"></div></div></section>
 <div class="dash"><div id="stats"></div><button data-action="summary">每日摘要 <i data-icon="chevron-down"></i></button></div>
+<button id="pm"><b>PM 助手</b><span id="pmLine"></span><i data-icon="chevron-down"></i></button>
 <section id="brief" hidden></section><form id="quick">
 <div class="row entry"><i data-icon="plus"></i><input id="task" maxlength="100" aria-label="新增待辦" placeholder="新增待辦事項…" autocomplete="off">
 <button type="button" id="voice" aria-label="語音輸入" data-icon="mic"></button><button class="primary" aria-label="加入待辦">加入</button></div>

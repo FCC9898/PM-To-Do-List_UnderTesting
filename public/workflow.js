@@ -356,7 +356,11 @@ export function readBackup(raw){
   const t=e.task
   return t&&id(t.id)&&lists.some(l=>l.id===t.list)&&string(t.name,100)&&Array.isArray(t.times)&&t.times.length<=3
  })
- return {lists,tasks,bundles,templates,presets,form:Number.isInteger(raw.form)?raw.form:null,outfit:typeof raw.outfit==="string"?raw.outfit:"auto",
+ const pm=raw.pm||{}
+ check(typeof pm==='object'&&!Array.isArray(pm))
+ if(pm.rules)check(Array.isArray(pm.rules)&&pm.rules.length===4&&pm.rules.every((x,i)=>Number.isInteger(x)&&x>0&&x<=365&&(!i||x>pm.rules[i-1])))
+ if(pm.decisions)check(Array.isArray(pm.decisions)&&pm.decisions.every(d=>id(d.id)&&typeof d.title==='string'&&typeof d.project==='string'))
+ return {pm,lists,tasks,bundles,templates,presets,form:Number.isInteger(raw.form)?raw.form:null,outfit:typeof raw.outfit==="string"?raw.outfit:"auto",
   ...(typeof raw.buddy==='string'?{buddy:raw.buddy}:{}),
   ...(['auto','light','dark'].includes(raw.theme)?{theme:raw.theme}:{}),
   ...(quiet?{quiet}:{}),...(morning?{morning}:{}),

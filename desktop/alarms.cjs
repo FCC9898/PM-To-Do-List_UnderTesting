@@ -100,6 +100,13 @@ function collect(data,now){
    }
   }
  }
+ const wrap='wrapup-'+today
+ if(data.sent?.[wrap])sent[wrap]=true
+ const end=morningTimestamp({...data,morning:data.wrapup},now)
+ if(end&&end<=now&&now-end<3600000&&!sent[wrap]){
+  sent[wrap]=true
+  alerts.push({id:'wrapup',name:'下班前整理 · 確認今天的成果與明日優先事項',stage:0,time:end,silent:quiet})
+ }
  return {sent,alerts:alerts.sort((a,b)=>a.time-b.time)}
 }
 function update(before,after,now){
@@ -109,7 +116,7 @@ function update(before,after,now){
  const sent={}
  for(const [k,v] of Object.entries(before?.sent||{})){
   if(!v)continue
-  if(k===today||active.has(k.replace(/-\d+-\d+$/,'')))sent[k]=v
+  if(k===today||k==='wrapup-'+dayKey(now)||active.has(k.replace(/-\d+-\d+$/,'')))sent[k]=v
  }
  const data={...after,sent}
  // Restoring a task or re-enabling alerts only schedules future stages.
@@ -131,7 +138,7 @@ function update(before,after,now){
 }
 function nextWake(data,now){
  if(!data?.enabled)return null
- let next=nextMorning(data,now)
+ let next=Math.min(nextMorning(data,now),nextMorning({...data,morning:data.wrapup},now))
  const quiet=isQuiet(data,now)
  for(const task of data.tasks){
   if(task.done)continue
