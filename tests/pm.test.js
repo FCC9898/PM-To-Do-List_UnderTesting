@@ -15,3 +15,14 @@ test('wrap-up notification runs once even when settings saved',()=>{
  assert.equal(alerts[0].id,'wrapup')
  assert.equal(collect(update({...data,sent},data,now+70000),now+70000).alerts.length,0)
 })
+import {risk,timeline} from '../public/portfolio.js'
+test('project risk counts each condition once, excluding closed tasks',()=>{
+ const t={high:true,deadline:1,times:[],blocked:true,slips:2}
+ assert.equal(risk([t,t,{...t,done:true}],100).score,75)
+ assert.equal(risk([{...t,done:true}],100).score,0)
+})
+test('two-week gantt includes last day with start clipped',()=>{
+ const date=i=>+new Date(2026,1,i,9)
+ assert.deepEqual(timeline({created:date(0),deadline:date(14)},date(1)),{first:0,length:14})
+ assert.equal(timeline({deadline:date(15)},date(1)),null)
+})

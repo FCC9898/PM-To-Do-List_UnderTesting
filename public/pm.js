@@ -1,3 +1,4 @@
+import {portfolio} from './portfolio.js'
 import {due,rank,overdue,daysWaiting,ownerGroups,ownerDigest,nextWorkday,deferTask} from './workflow.js'
 const day=t=>new Date(t).toLocaleDateString('sv-SE')
 const deadline=t=>t.deadline||due(t)
@@ -18,7 +19,7 @@ export function installPM(ctx){
  const {state,save,modal,toast,esc,uid,edit,desktop}=ctx
  const $=s=>document.querySelector(s)
  const button=(key,label,cls='')=>`<button type="button" class="${cls}" data-pm="${key}">${esc(label)}</button>`
- const tabs=['今日','催辦','決策','設定']
+ const tabs=['今日','催辦','決策','戰情','甘特圖','設定']
  function show(tab){
   const now=Date.now(),today=day(now),cfg=state.pm??={},rules=cfg.rules||defaults
   const active=state.tasks.filter(t=>!t.done)
@@ -41,7 +42,8 @@ export function installPM(ctx){
   const field=(id,label,value='')=>`<label>${label}<input id="${id}" maxlength="300" value="${esc(value)}"></label>`
   const names=items=>items.map(t=>'- '+(t.project?'['+t.project+'] ':'')+t.name).join('\n')||'無'
   let content=''
-  if(tab==='今日'){
+  if(tab==='戰情'||tab==='甘特圖')content=portfolio({state,act,esc,edit,persist,tab})
+  else if(tab==='今日'){
    const done=state.tasks.filter(t=>t.done&&t.completed&&day(t.completed)===today)
    const top=[...active].sort((a,b)=>rank(b,now)-rank(a,now)||(deadline(a)||Infinity)-(deadline(b)||Infinity)).slice(0,3)
    const late=active.filter(t=>overdue(t,now)),dueToday=active.filter(t=>deadline(t)&&day(deadline(t))===today)
