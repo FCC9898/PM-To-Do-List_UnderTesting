@@ -1,0 +1,42 @@
+name: Daylist iOS build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26-intel
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      # Fetch the named ref, then verify the event commit before running any code.
+      - name: Check out verified SHA-256 source
+        shell: bash
+        working-directory: .
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "$GITHUB_REF"
+          actual=$(git rev-parse --verify 'FETCH_HEAD^{commit}')
+          if [[ "$actual" != "$GITHUB_SHA" ]]; then
+            echo "::error::Ref moved. Expected $GITHUB_SHA but fetched $actual."
+            exit 1
+          fi
+          git checkout --detach "$actual"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+      - run: flutter build ios --release --no-codesign --no-pub
+      - run: ditto -c -k --keepParent build/ios/iphoneos/Runner.app build/Daylist-unsigned.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Daylist-iOS-unsigned
+          path: native/build/Daylist-unsigned.zip
+          if-no-files-found: error
