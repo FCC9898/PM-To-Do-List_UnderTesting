@@ -1,5 +1,7 @@
 # 日序 Daylist
 
+繁體中文 | [English](README.en.md)
+
 ## 1.17–1.21　PM 助手與夥伴冒險
 
 Windows 使用 releases/1.21.1-dev 的完整安裝版，可由 1.16 直接升級。Windows 及網頁版共用工作助手和角色功能，Flutter 預覽版另行維護。
