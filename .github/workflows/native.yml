@@ -11,8 +11,23 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Fetch the named ref, then verify the event commit before running any code.
+      - &checkout
+        name: Check out verified SHA-256 source
+        shell: bash
+        working-directory: .
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "$GITHUB_REF"
+          actual=$(git rev-parse --verify 'FETCH_HEAD^{commit}')
+          if [[ "$actual" != "$GITHUB_SHA" ]]; then
+            echo "::error::Ref moved. Expected $GITHUB_SHA but fetched $actual."
+            exit 1
+          fi
+          git checkout --detach "$actual"
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: npm ci --ignore-scripts
@@ -21,13 +36,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, macos-26-intel]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: native
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.3'
@@ -39,7 +54,7 @@ jobs:
       - if: runner.os == 'Windows'
         run: flutter build windows --release --no-pub
       - if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Daylist-Flutter-Windows-x64
           path: native/build/windows/x64/runner/Release/
@@ -49,7 +64,7 @@ jobs:
       - if: runner.os == 'macOS'
         run: ditto -c -k --keepParent build/ios/iphoneos/Runner.app build/Daylist-unsigned.zip
       - if: runner.os == 'macOS'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Daylist-iOS-unsigned
           path: native/build/Daylist-unsigned.zip
