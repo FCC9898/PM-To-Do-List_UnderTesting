@@ -1,170 +1,148 @@
-# 日序 Daylist
+# Daylist 日序
 
-繁體中文 | [English](README.en.md)
+English | [繁體中文](README.zh-TW.md)
 
-## 1.17–1.21　PM 助手與夥伴冒險
+Daylist is a bilingual task manager for Windows and the web. Turn meeting notes into action items, track owners and deadlines, and schedule up to three reminders per task. Completing work also helps a companion level up. This guide covers **1.22.0**.
 
-Windows 使用 releases/1.21.1-dev 的完整安裝版，可由 1.16 直接升級。Windows 及網頁版共用工作助手和角色功能，Flutter 預覽版另行維護。
+## Switch languages
 
-- **1.17 企業安全模式**　在 Windows「安全與通知」手動啟用。日序的 Electron 視窗封鎖 HTTP、HTTPS、FTP 和 WebSocket 請求，停用開啟外部路徑、程式讀取剪貼簿、語音、全域快捷鍵及動畫，通知隱藏工作內容。可手動複製、貼上及匯出本機檔案。停用後保留公司模式。此設定不會更改作業系統防火牆或其他應用程式，不能代替 IT 審核。沒有連接 Outlook 信箱或自動寄信。
-- **1.17 工作助手**　首頁 PM 助手提供今日前三項、日報、明日到期、順延、催辦草稿、決策及後續待辦。催辦門檻預設為第 1、3、5、7 天。下班提醒預設關閉，於通知設定中選擇提醒時間。角色以本機規則產生對話。
-- **1.18 戰情與甘特圖**　各專案的五種風險各加一次，總分上限 100。可調門檻及權重，展開可追溯到任務。甘特圖為今天起 14 天內到期的待辦，從建立日畫至期限，沒有期限則使用最後提醒。
-- **1.19 績效**　按完成日期產生中英文月報及年報，可下載 Excel。準時率只統計有明確期限的已完成紀錄，使用現有期限。Copilot 提示詞只複製到剪貼簿，分享前需核對內容。
-- **1.20 辦公室**　點角色的辦公室分頁購買或收起商品。每項完成紀錄折算 10 枚金幣，重複勾選不會額外增加金幣。刪除紀錄可能減少可用餘額，已購商品保留。
-- **1.21 冒險**　每週一重置，依現有完成日期及狀態計算。普通、重要、卡關任務取最高的 1、3、5 步。無待辦且有完成日期的專案另加 5 步。任一週達 20 步可穿戴航海帽。七枚 PM 成就為紀錄推算，非正式人事評鑑。
+Choose **English** or **繁體中文** in the top bar. Daylist starts in Traditional Chinese and saves the preference on this device or browser. The interface changes immediately, including the PM assistant and companions. Switching keeps draft text, reminder times and saved tasks intact. Your own list names and task content stay in their original language.
 
-新增回歸測試可執行 `node --test tests/pm.test.js` 與 `node tests/pm-ui.js`。Windows 測試包需在乾淨帳戶或測試虛擬機執行。
+The Windows tray, quick entry and desktop alerts follow your preference. Previously scheduled web push messages may retain their original wording. Speech recognition uses the selected locale. Automatic time parsing still uses Chinese rules. The Flutter preview is maintained separately.
 
-## 1.16.0 穩定性與效能更新
+## Choose your edition
 
-Windows 安裝版會核對升級前後的任務摘要、資料庫寫入能力、畫面就緒訊號、系統匣與排程。失敗時嘗試啟動登錄的前一安裝版，不會用舊快照覆寫現有資料。無法定位舊版或新版行程卡住時仍可能需要手動處理。可攜版不會自動回切。
-
-編輯時偵測同筆衝突，快速新增獨立載入、按 ID 新增並保留失敗草稿。任務分頁每頁 100 筆，篩選、搜尋及全選涵蓋跨頁結果。排程以索引尋找舊任務。簽章驗證要求明確的時間戳成功訊息。
-
-執行 `node tests/stability-ui.js` 測試同步及快速新增，`node tests/performance.js` 以 Git v1.15.0 為基準比較排程與 Chromium 畫面。需有 Playwright 的瀏覽器。測試用模擬時間不代表 Windows 橫幅已驗收。Windows 測試包使用 V1.15 可攜版及 V1.16 安裝版，請在獨立的乾淨帳戶執行。
-
-## 1.15.0 萌系動漫夥伴系列（男女各 3 位）
-
-夥伴小屋新增 6 位圓滾滾 Doro 風格的萌系 Q 版二次元原創夥伴：女生 3 位（桃桃、晴空、柚奈）與男生 3 位（蓮、晴陽、黑羽）。全系列 18 位角色分為動物、機器人與萌系動漫三組並列顯示，共用經驗值、進化型態與全部 16 件可穿戴道具，並隨 JSON 備份保存。
-
-## 1.14.0 機器人夥伴系列
-
-夥伴小屋新增 6 位機器人角色（小比、諾娃、齒輪、伏特、回音、神盾），與既有 6 位動物夥伴分區並列顯示，共用經驗值、進化型態與全部 16 件可穿戴道具；切換選擇與裝備同樣保存在本機及 JSON 備份。
-
-## 1.13.0 長期成就與限定道具
-
-夥伴小屋新增 10 項長期成就與 10 件對應可穿戴 SVG 道具：連續 7 / 30 天連擊（藍披風、火羽飾）、累積活躍 14 / 30 / 60 天（探險帽、金眼鏡、日輪光環）、累積完成 50 / 100 / 200 項（翡翠徽章、星辰權杖、銀河披肩）、完成 10 項重要待辦（勇者盾牌），以及完成 3 個不同專案（指揮旗幟）。徽章分頁顯示進度條與對應道具，衣櫃顯示收集數量，完成任務時一併通知新成就與獲得道具。
-
-## 1.12.0 PM 專案工作台
-
-新增專案健康度儀表板（RAG 紅黃綠燈與中英文狀態摘要）、延期次數（Slip Count）自動追蹤與警示（手動改期、批次順延與匯入更新皆自動紀錄）、卡關標記（Blocker）與升級語氣中英文催信、未來 14 天交期時間軸（標記交期密集日）、會議多行快速拆解、會議分享模式（`Ctrl+Shift+P` 隱藏個人清單與角色）、多維度篩選（專案 × 負責人 × 狀態）、開會檢核視圖，以及依專案篩選並依狀態上色的 Excel Action Item Tracker 匯出。
-
-## 1.11.0 工作日排程、批次整理、負責人彙整、深色模式與標準解除安裝
-
-新增每個工作日重複與工作日延後選項、Windows 原生通知直接「延後 15 分／標記完成」按鈕、獨立輕量快速輸入列（`Ctrl+Shift+Space`）、非上班時段勿擾與每日晨間摘要、依負責人／專案彙整與中英文合併催信、批次整理與逾期一鍵順延、深色／淺色／跟隨系統主題、刪除 6 秒復原 Toast 與 7 天回收桶、週報清單／區間／Markdown／表格格式、任務連結或本機路徑捷徑，以及標準 Windows `Uninstall.exe` 解除安裝程式（移除時可保留個人待辦資料）。
-
-## 1.10.3 穩定性修復與 Windows 資源優化
-
-修正桌面提醒 `sent` 污染與 `nag` 補發、開始功能表捷徑容錯、安裝期 `started.ok` 阻塞、可攜版自動啟動路徑、`render-process-gone` 重載上限、雙重對話框衝突、自然語言時間解析（支援「兩點」與 12 點邊界）、簽章與原子化開發憑證初始化，並加入停用硬體加速、SQLite `TRUNCATE`/預編譯、事件驅動排程、通知物件自動清理、語系檔精簡及安裝目錄與快照自動清理。
-
-## 1.10.2 Windows 簽章
-
-以 [簽章發行流程](docs/windows-signing.md) 建置，選擇 dev、company 或 commercial。驗證通過的檔案放在 releases 下的獨立版本目錄。自簽版只供測試，未取得公司或公開發行信任。
-
-## 1.10 夥伴小屋
-
-點首頁角色查看六位夥伴、裝備、每日任務與徽章。完成 12、24 項時自動進化為森翼、星耀，亦可手動選回已解鎖型態。裝備可單件穿戴或恢復等級自動搭配。三項每日任務按裝置當地日期重設，累積獎勵依保留的完成紀錄計算。沒有完成日期的舊任務只計入總數。取消完成或刪除紀錄可能使獎勵重新鎖定。角色、進化與穿戴偏好隨 JSON 備份保存。
-
-## 1.9 選擇夥伴
-
-點首頁角色即可選用小狐、小貓、熊貓或小兔。四種角色從第一級就能自由切換，共用經驗值和配件。選擇會保存在本機，也會隨 JSON 備份還原。首次使用預設為小狐。
-
-## 1.8 湖畔小狐
-
-Windows 桌面版和網頁版首頁可點小狐查看成長。所有清單的已完成待辦每項 10 XP，每 3 項升一級。綠巾、星徽、皇冠分別於第 3、6、9 項解鎖，之後等級繼續增加。已完成的舊資料及匯入資料都納入計算。取消完成或刪除完成紀錄會降低進度。子任務不另計分。執行 `node tests/growth-ui.js` 驗證 Chromium 和 WebKit。
-
-## 1.7 Windows 離線安裝與直接更新
-
-執行 `Daylist-Setup.exe`，依提示安裝或更新。若 V1.6 仍在執行，請儲存工作、從系統匣結束日序，再按「重試」。資料位置與格式不變，安裝前自動建立快照。請由開始功能表啟動新版。詳見 [升級說明](Windows.txt)。此版本未簽章，沒有線上更新服務。
-
-## 1.6 Copilot 匯入中心
-
-[Windows 操作與升級說明](Windows.txt) ｜ [Excel 範例](Daylist-Example.xlsx) ｜ [原生預覽版](native/README.md)
-
-| 功能 | Windows EXE、PWA | Flutter 預覽版 |
+| Edition | Storage and reminders | Getting started |
 | --- | --- | --- |
-| 提示詞、表格預覽、選取與確認更新 | 支援 | 支援 |
-| Excel 匯入及匯出、CSV / TSV 匯入 | 支援 | 支援 |
-| 直接讀取 MSG、EML、ICS | 支援 | 請先轉成表格 |
-| 公司模式 | Windows 預設開啟，PWA 可選 | 預設開啟 |
-| 本機通知 | Windows 可用，PWA 需要伺服器 | 需實機驗證 |
+| Windows 10/11 x64 | Local SQLite database and native notifications | Run `Daylist-Setup.exe` or extract the entire portable ZIP and open `Daylist.exe`. |
+| Installable web app (PWA) | Separate data per browser or installed app. Web Push needs a running server. | Start locally on Windows or deploy over HTTPS for iPhone. |
+| [Flutter preview](native/README.md) | Separate Windows and iOS preview with optional manual private sync | Follow the preview instructions. Verify notifications on the target device. |
 
-1. 在日序複製提示詞，到公司允許的 Outlook Copilot 取得表格。切回日序後按 Ctrl + Shift + V，或在匯入中心手動貼上。這個快捷鍵只在日序前景生效。日序不會自動掃描信箱，也不會自動把內容貼給 Copilot。
-2. 支援七個欄位 Project、Action Item、Owner、Deadline、Priority、Status、Next Step。Action Item 必填，日期格式使用 YYYY-MM-DD 或 YYYY-MM-DD HH:mm，單純日期採當地 17:00。Excel 使用第一張工作表。標為已完成的項目預設跳過。
-3. 同名同專案或有對應郵件、會議識別碼的項目預設不勾選。已完成任務不重開。明確選更新時，會沿用舊 ID、追蹤紀錄及子任務。若套用提醒，原有三階段會依匯入期限重設。
-4. Windows 和 Flutter 預設關閉日序的外部 AI 與語音連線。Flutter 公司模式也停用伺服器同步。PWA 如已啟用推播，需先連線取消推播才可開啟公司模式。此模式不會清除先前已傳送的資料，請按公司規範管理匯入與備份。
-5. Git 標籤 v1.21.0。使用 npm ci 安裝開發套件，npm run build:office 重新產生本機 Office 工具及授權清單。npm test 跑資料與排程測試，啟動 npm start 後另開終端執行 npm run e2e。設定 ELECTRON_PATH 後可執行 node tests/electron-office.js，在隔離的資料夾驗證 Electron。Windows 封裝請按下方 build.py 流程。
+The desktop and web apps do not automatically share tasks. Install the PWA before entering data. Use a JSON export to move lists, tasks and templates. Restoring replaces the destination data, keeps local notification settings and accepts files up to 4 MB. Git backups cover committed source history only. Export your tasks separately.
 
-## 1.5 工程版本
+## Windows setup and upgrades
 
-- [Windows 過渡版](Windows.txt) 保留既有功能，增加 SQLite、自動遷移、每日快照、到期喚醒、快捷鍵、置頂小視窗和閒置時釋放介面。已封裝的 ZIP 為此版本。
-- [Flutter 原生預覽版](native/README.md) 提供 Windows 與 iOS 共用的待辦、語音、SQLite、原生通知、選用的私有同步和 AI 草稿。Flutter 專案與原版的資料透過 JSON 交換。建置流程在 .github/workflows/native.yml。
-- 本機 Git 主分支為 main。v1.4.0 保留原版，v1.5.0-preview.1 是先前的預覽快照。使用 git log --oneline --decorate 查看變更。資料庫、個人設定、相依套件及編譯檔不入庫。Git 歷史無法還原待辦，請另存 JSON。
-- 自架同步只供 Flutter 預覽版手動操作。不會自動傳輸既有待辦。
+Use the full installer to upgrade directly from 1.16. If an older version is still running, save your work, exit Daylist from the system tray and retry. Start the installed copy from the Start menu. The installer takes a snapshot automatically. The desktop app works offline without Node.js.
 
-## 既有網頁版
+Upgrade checks cover task summaries, database writes, interface readiness, the tray and scheduling. If startup fails, the installer tries to launch the previous registered version without overwriting current data. A missing previous version or a stalled process may require manual recovery. The uninstaller can retain your tasks.
 
-繁體中文待辦清單，採用可安裝的 PWA。每個瀏覽器或主畫面應用程式獨立儲存待辦、分類、常用範本和提醒時間。沒有帳號，也沒有跨裝置同步。建議先安裝，再於安裝好的應用程式內輸入資料。
+See the [Windows guide](Windows.txt) and [signing procedure](docs/windows-signing.md). Development builds use a test certificate. Follow your organization's installation policy.
 
-## 1.4 工作管理功能
+## Plan your day
 
-Windows 與網頁版共用 [工作流程說明](Windows.txt)。既有清單與三階段提醒可沿用，Windows 安裝版升級會自動建立復原快照。網頁版需一起更新伺服器與前端，重新啟動時會自動補上 SQLite 的持續提醒欄位。正式部署請先備份資料卷。
+1. Select **我的清單** (My lists) and use **＋** to create a list. You can rename lists and remove empty ones. On mobile, open the top-left menu first.
+2. Enter a task or dictate it with the microphone. Review recognized times before saving. Speech recognition may involve your browser provider. Alternatives include Windows + H and iPhone keyboard dictation.
+3. Choose **設定提醒** (Set reminders), select up to three future times in order, then choose **套用** (Apply) and **加入** (Add). Use the pencil beside **常用** to customize templates. Selecting a template immediately creates a task with the selected list and reminder settings.
+4. Click a task to edit it. Completing it cancels outstanding reminders. Reopening it schedules only future stages. Recurring tasks create a fresh occurrence with reset subtasks, tracking and snoozes. Remove that occurrence before reopening the previous one.
 
-- 每日優先事項會自動顯示在主畫面，可關閉至隔天。摘要與催信使用本機規則。週報有中英標題，保留任務原文。語音時間辨識適用於同一天、今天／明天／後天、上午／下午整點、半點或數字分鐘；其他說法請手動確認。
-- 最後一個非空提醒視為期限。持續提醒預設關閉，啟用後每 10 分鐘重發，直至確認、延後、停用或完成。確認追提醒不取消原有未來階段。延後會新排一個獨立時間。若有下次追蹤也會獨立通知。瀏覽器需連線才能同步變更，舊排程可能在離線期間繼續。
-- 等待滿三天提示考慮升級處理。收到回覆只停止等待，不會強制完成整個任務。重複任務完成後建立下一期，子任務、追蹤記錄與延後時間會重設，月底盡量保留原日期。先移除下一期才可還原已完成的上一期。
-- JSON 備份包含清單、工作內容與範本，還原上限 4 MB，取代目標裝置內容並沿用當地通知設定。未提供自動雙向同步。
-- 測試可執行 `npm test`，啟動伺服器後執行 `npm run e2e`。涉及通知、語音與桌面介面橋接的測試使用模擬資料。
+The last populated reminder acts as the fallback deadline. Optional persistent reminders repeat every ten minutes until acknowledged, snoozed, disabled or completed. Acknowledgment preserves future stages. Snoozes and follow-ups have independent times. Recording a reply ends the waiting state without completing the task.
 
-## Windows 離線桌面版
+Windows supports 15-minute snoozes and completion from notifications, quiet hours, morning summaries and optional end-of-day reminders. Use `Ctrl+Shift+Space` for quick entry and `Ctrl+Shift+P` to hide personal lists and companions during screen sharing.
 
-解壓 Daylist-Windows-x64.zip，保留整個 Daylist 資料夾，雙擊 Daylist.exe 即可開啟，無須安裝 Node.js。詳見 Windows.txt。桌面版和網頁版使用獨立的本機資料，沒有自動轉移。以下分步建置的桌面版沒有簽章。只有網頁版使用下方的伺服器與 Web Push。
+## Project management
 
-從原始碼封裝時請執行 `npm install --prefix desktop`，下載 [Electron 45.8.2 Windows x64](https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip)，在專案根目錄執行 `python3 desktop/build.py electron-v45.8.2-win32-x64.zip`。建置腳本會確認執行環境壓縮檔的 SHA-256、加入圖示與版本資訊，再輸出 Windows ZIP。安裝 NSIS 3 後執行 `python3 desktop/setup.py` 產生單檔安裝程式，再執行 `python3 tests/setup.py` 驗證 CRC 和所有檔案內容。設定 ELECTRON_PATH 與 TEST_UPGRADE=1 後執行 `node tests/electron-office.js` 可使用 Git v1.6.0 的儲存模組驗證升級。
+- **Today** shows three priorities, overdue work, pending replies and tomorrow's deadlines. Draft a daily report or defer tasks to the next working day.
+- **Follow-ups** group work by owner. Default thresholds are 1, 3, 5 and 7 days. Review bilingual drafts before sending them yourself. Record decisions and create follow-up tasks.
+- **Project health** scores each of five risk factors once per project, up to 100 points. Adjust weights and thresholds, then expand a risk to inspect tasks. Save rule changes before changing pages.
+- **Gantt** shows open work due in the next 14 days, from creation to deadline or final reminder. Select a bar's task label to edit it.
+- **Meetings** support splitting multi-line notes, filtering by project, owner and status, tracking blockers and deadline slips, and exporting a color-coded Excel action tracker.
+- **Reports** include weekly summaries and bilingual monthly and annual Excel reports based on completion dates. On-time rates include only completed work with explicit deadlines and use current deadlines.
 
-## Windows 本機使用網頁版
+## Outlook and Copilot imports
 
-1. 解壓縮到可寫入的資料夾，安裝 [Node.js 24 或更新版本](https://nodejs.org/)。
-2. 雙擊 Start-Windows.cmd。第一次需連網下載相依套件。若沒有自動開啟，請用 Edge 前往 http://127.0.0.1:3000 。也可以在專案資料夾執行 `npm ci --omit=dev` 和 `npm start`。
-3. 可從 Edge 網址列或應用程式選單安裝。按右上角鈴鐺，選「啟用通知」並允許權限。請確認 Windows 系統通知已開啟。
-4. 本機模式需保持命令視窗執行、電腦開機且連網。若希望電腦關機時排程仍運作，請使用下方 HTTPS 部署方式。請固定使用同一網址和瀏覽器。
+Daylist does not sign in to Outlook or send email. Use your organization's approved Copilot to create a table from the supplied prompt. Review the content before sharing it. Paste into the import center or press `Ctrl+Shift+V` with Daylist in the foreground when clipboard access is enabled.
 
-## Windows 和 iPhone 使用同一個網站
+The [Excel example](Daylist-Example.xlsx) uses seven columns. Only **Action Item** is required.
 
-本機網址只限執行伺服器的電腦。要在 iPhone 安裝，需使用可信任的 HTTPS 網址。已附 Docker Compose 設定，需一台持續運作、安裝 Docker Compose 的主機和可用網域。
+| Project | Action Item | Owner | Deadline | Priority | Status | Next Step |
+| --- | --- | --- | --- | --- | --- | --- |
+| Launch | Confirm test dates | Alex | 2027-01-15 14:00 | High | Open | Ask QA |
 
-1. 將網域指向主機，開放 TCP 80、443，將專案解壓到主機。
-2. 在 compose.yaml 旁建立 .env，將以下兩行換成自己的網域與聯絡信箱。
+Use `YYYY-MM-DD` or `YYYY-MM-DD HH:mm`. Date-only deadlines default to 17:00 local time. Excel imports read the first worksheet. CSV and TSV are supported. Windows and the PWA also read MSG, EML and ICS files. Convert those files to tables for Flutter.
 
+Completed items and likely duplicates are skipped by default. Matching considers project and task name or message and meeting identifiers. Explicit updates retain IDs, history and subtasks. Applying imported reminders resets the three stages using the imported deadline. Completed tasks stay closed.
+
+### Company and enterprise settings
+
+Company mode defaults to on for Windows and Flutter. External AI and voice connections are disabled by default there. Flutter company mode also disables server sync. If web push is active, go online and unsubscribe before enabling company mode in the PWA. Previously transmitted data is retained.
+
+On Windows, enable enterprise mode under **安全與通知** (Security and notifications). It blocks HTTP, HTTPS, FTP and WebSocket requests in Daylist's Electron windows, disables external paths, programmatic clipboard reads, voice input, global shortcuts and animations, and hides task details in notifications. Manual copy, paste and local export remain available. It leaves system firewall settings and other apps unchanged. Disabling enterprise mode keeps company mode enabled.
+
+## Companions
+
+Choose from 18 animal, robot and anime-style companions. They share progress and equipment. Each completed task gives 10 XP and every three completions grant a level. The scarf, star badge and crown unlock after 3, 6 and 9 completions. Evolution forms unlock at 12 and 24. You can switch back to an unlocked form.
+
+Daily quests reset at local midnight. Long-term achievements reward streaks, active days and completed tasks. Each completed record contributes 10 office coins. Toggling the same task does not earn extra coins. Removing records can reduce the balance while purchased items remain available.
+
+Weekly adventures reset on Monday. A task earns the highest applicable value of 1, 3 or 5 steps for ordinary, important or blocked work. A finished project with a dated completion earns 5 more. Reach 20 steps in a week to unlock the sailor hat.
+
+## Run the web app
+
+Install [Node.js 24 or newer](https://nodejs.org/). On Windows, double-click `Start-Windows.cmd` in a writable directory. The first run needs internet access. Alternatively, run these commands from the repository root.
+
+```sh
+npm ci
+npm start
 ```
+
+Open [Daylist locally](http://127.0.0.1:3000) in Edge, install it from the browser menu and enable notifications using the bell. Keep the server running, the computer awake and the network connected. Use the same browser and address each time.
+
+### HTTPS deployment for Windows and iPhone
+
+1. Point a domain to an always-on Docker Compose host and open TCP ports 80 and 443. The supplied personal test deployment has no login or rate limits. Restrict gateway access and request rates before exposing it to other users.
+2. Create `.env` beside `compose.yaml` using your own domain and contact address.
+
+```dotenv
 DOMAIN=todo.example.com
 EMAIL=owner@example.com
 ```
 
-3. 執行 `docker compose up -d --build`，使用 `docker compose logs gateway` 確認 Caddy 已取得憑證。請保留 reminders 資料卷，內含 SQLite 排程與推播金鑰。
-4. iOS 16.4 以上使用 Safari 前往部署的 HTTPS 網址，點分享 → 加入主畫面。如有「以網頁 App 打開」請啟用。從主畫面開啟日序，點右上鈴鐺授權。Windows 則使用 Edge 前往相同網址安裝。兩台需分別設定待辦和授權。
-5. 這份部署設定供個人測試，未提供登入或流量限制。任何能連線的人都能為自己的裝置提交排程。長期對外服務前請在閘道限制存取和請求頻率，並保護主機及資料卷。勿在公開目錄放置資料庫或金鑰。
+3. Run `docker compose up -d --build` and inspect `docker compose logs gateway` for Caddy certificate issuance. Preserve the `reminders` volume containing SQLite schedules and push keys. Keep databases and secrets out of public directories.
+4. On iOS 16.4 or later, open the HTTPS site in Safari, choose Share → Add to Home Screen and enable web app mode if offered. Launch from the Home Screen and grant notification permission. On Windows, install from Edge.
 
-## 操作及驗收
+### Verify reminders and protect data
 
-- 點麥克風說出待辦，校對後按「加入」。語音辨識使用 zh-TW，可能透過瀏覽器供應商處理。若無法使用，點輸入欄後按 Windows 鍵 + H，或點 iPhone 鍵盤上的聽寫鍵。
-- 「我的清單」旁的 ＋ 可新增、改名與移除空分類。手機請先開左上選單。「常用」旁的鉛筆可修改範本。點範本會直接加入一項待辦，套用目前選取的清單與提醒。
-- 輸入名稱，點「設定提醒」，依序挑選最多三個未來日期與時間，按「套用」再按「加入」。點任務可修改或刪除。勾選完成後取消剩餘排程，還原只重排未來的提醒。
-- 實機驗收可先設定 2、4、6 分鐘後的三次提醒，關閉應用程式並保持網路連線，檢查是否依序收到。再建第二項，收到第一次通知後連線勾選完成，確認後兩次取消。啟用通知時的測試訊息只驗證本機顯示權限。
-- 若未收到通知，檢查系統專注模式、通知權限、伺服器與網路，再點「同步並測試」。推播經由平台發送，時間可能延遲。已交付平台的訊息無法撤回。
+Schedule a test task for 2, 4 and 6 minutes ahead. Close the PWA, stay online and check delivery order. Repeat with another task, completing it online after the first reminder. Verify the other two are canceled. A local test alert alone cannot verify scheduled delivery.
 
-## 資料與限制
+Check Focus settings, notification permissions, connectivity and server availability if alerts are missing. Use **同步並測試** (Sync and test). Push delivery may be delayed and messages already handed to the platform cannot be recalled.
 
-首次成功載入後可離線編輯。離線期間舊排程可能照常送出，新提醒須於時間到達前重新連線並開啟日序同步。清除網站資料前請先在連線狀態停用通知，以撤銷排程。清除網站資料會移除本機待辦。
+Offline edits are available after the first successful load. Existing schedules may still fire. Reopen online before new reminders are due. Disable notifications online before clearing site data, which deletes local tasks.
 
-開啟通知後，伺服器保存訂閱、待送提醒文字、識別碼和時間。資料庫未另行加密。每裝置最多 1500 個待發提醒。排程每 5 秒檢查，暫時失敗隔 1 分鐘重試，逾期超過 1 小時捨棄。請勿用於要求準時送達的關鍵提醒。
+The push server stores subscriptions, pending reminder text, IDs and times without additional database encryption. Each device can have 1,500 pending reminders. The server checks every five seconds, retries temporary failures after one minute and discards reminders over an hour late. Avoid time-critical or sensitive use.
 
-## 開發測試
+## Build and test
 
-執行 `npm ci`、`npx playwright install chromium webkit`、`npm test`。啟動 `npm start` 後另開終端執行 `npm run e2e`。測試使用模擬語音與推播訂閱，無法取代實機驗收。圖示授權見 Lucide-LICENSE。
+Run `npm ci`, then `npm run build:office` to regenerate the local Office tools and license list. Run `npx playwright install chromium webkit` and `npm test`. With `npm start` running, use another terminal for `npm run e2e`. Speech and push tests use mocks. Verify actual notifications on a device.
 
-平台說明見 [Apple WebKit](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)、[Microsoft Edge](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/how-to/notifications-badges) 和 [MDN 語音辨識](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition)。
+For an unsigned Windows build, install the desktop dependencies with `npm install --prefix desktop`. Download [Electron 45.8.2 for Windows x64](https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip) and install NSIS 3. Run from the repository root.
 
-## 1.21.1　效能修正
+```sh
+python3 desktop/build.py electron-v45.8.2-win32-x64.zip
+python3 desktop/setup.py
+python3 tests/setup.py
+```
 
-搜尋只更新待辦區，PM 助手依頁籤計算。戰情每頁 15 個專案，展開時建立風險明細。甘特圖、催辦及決策每頁 40 筆。切換分頁前請先儲存風險規則。關閉對話框會清除內容與事件處理器。三階段排程直接讀取提醒欄位，資料格式不變。
+The build checks the Electron archive's SHA-256 digest. The setup test checks the installer CRC and contents. Set `ELECTRON_PATH` and `TEST_UPGRADE=1` before running `node tests/electron-office.js` for the 1.6 storage migration test. Use a clean account or VM for Windows upgrade tests.
 
-在含歷史標籤的 Git 工作目錄執行 `node tests/pm-performance.js` 及 `node tests/wake-performance.js`。前者使用 Playwright Chromium，陣列依序為回收後的 JS 堆積 MiB、頁面元素數。Mac 上 3,000 筆模擬資料、半數完成、每筆三階段提醒的單次比較如下。搜尋取 11 次中位數，頁籤計時含同步排版，未計入螢幕繪製。背景測試只測下次喚醒時間的計算。
+### Release history and performance
 
-| 版本 | 首頁 JS MiB | 搜尋 ms | 角色 ms | 今日 ms | 戰情 ms | 甘特圖 ms | 關閉後元素數 | 排程 ms |
+| Version | Changes |
+| --- | --- |
+| 1.4–1.7 | Workflows, SQLite migration, Flutter preview, Copilot imports and offline installer upgrades |
+| 1.8–1.10.3 | Companion growth, selection, daily quests, signing and Windows resource fixes |
+| 1.11–1.12 | Workday scheduling, batch edits, themes, recycle bin, uninstaller and project dashboard |
+| 1.13–1.15 | Long-term achievements, equipment, robots and anime companions |
+| 1.16 | Upgrade checks, conflict detection, quick-entry recovery and 100-task pages with cross-page search and selection |
+| 1.17–1.21 | Enterprise mode, PM assistant, risks, Gantt, performance reports, office and adventures |
+| 1.21.1 | Search updates only the task area. Risk details load on demand. Project health shows 15 projects per page. Gantt, follow-ups and decisions show 40 entries per page. Closing dialogs releases their contents. |
+| 1.22.0 | English and Traditional Chinese interfaces on Windows and the web |
+
+Run `node tests/language-ui.js`, `node tests/pm-ui.js` and `node tests/stability-ui.js` for interface checks. In a checkout with historical tags, run `node tests/pm-performance.js` and `node tests/wake-performance.js` to reproduce the comparison below. These Mac tests used 3,000 synthetic tasks, half complete, with three reminders each. Search uses the median of 11 runs. Tab timings include synchronous layout and exclude painting.
+
+| Version | Home JS heap MiB | Search ms | Companion ms | Today ms | Risks ms | Gantt ms | Elements after close | Wake calculation ms |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1.16.0 | 3.10 | 12.2 | 13.1 | — | — | — | — | 0.0371 |
 | 1.21.0 | 3.14 | 13.0 | 12.9 | 4.5 | 4.8 | 11.2 | 7585 | 0.0352 |
 | 1.21.1 | 3.14 | 8.5 | 12.9 | 3.6 | 2.4 | 1.6 | 3059 | 0.0119 |
 
-Windows 實機尚待驗證。啟動 Daylist 後在公司政策允許下以 PowerShell 執行 `.\tests\windows\Measure-Daylist.ps1 -Seconds 60`，分別在相同資料下測首頁、反覆開關甘特圖與縮至系統匣後的閒置狀態。腳本每秒唯讀取樣所有 Daylist 程序。PrivateMiB 是私人配置量，工作集加總可能重複計入共用頁面，CPU 估計值可能漏計短暫程序。這些指標與瀏覽器 JS 堆積不同。
+Windows process memory and CPU still need device testing. Where permitted, run `.\tests\windows\Measure-Daylist.ps1 -Seconds 60` in PowerShell with Daylist open. Compare the home screen, repeated Gantt use and tray idle time. Summed working sets may count shared pages more than once. JavaScript heap size measures only part of process memory.

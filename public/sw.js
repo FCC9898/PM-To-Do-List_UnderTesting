@@ -1,5 +1,5 @@
-const cacheName='daylist-1211'
-self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(['/','/app.js','/pm.js','/adventure.js','/room.js','/results.js','/portfolio.js','/task-view.js','/avatar.js','/importer.js','/center.js','/office.js','/office-worker.js','/workflow.js','/icons.js','/style.css','/lake.svg','/192.png','/512.png','/app.webmanifest'])).then(()=>self.skipWaiting())))
+const cacheName='daylist-1220'
+self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(['/','/app.js','/language.js','/english.js','/pm.js','/adventure.js','/room.js','/results.js','/portfolio.js','/task-view.js','/avatar.js','/importer.js','/center.js','/office.js','/office-worker.js','/workflow.js','/icons.js','/style.css','/lake.svg','/192.png','/512.png','/app.webmanifest'])).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('daylist-')&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>clients.claim())))
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
@@ -11,7 +11,7 @@ self.addEventListener('push',e=>{
  try{payload=e.data?.json()}catch{return}
  if(!payload?.body)return
  const {tag,body}=payload
- e.waitUntil(self.registration.showNotification('日序 · 待辦提醒',{body,tag,icon:'/192.png'}))
+ e.waitUntil(self.registration.showNotification('Daylist',{body,tag,icon:'/192.png'}))
 })
 self.addEventListener('notificationclick',e=>{
  e.notification.close()

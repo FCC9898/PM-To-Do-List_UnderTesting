@@ -52,6 +52,12 @@ try{
   assert.equal(fs.readdirSync(joined('upgrade-backups')).length,1)
   assert.equal(await page.evaluate(()=>window.daylistDesktop.load().data.tasks[0].name),'舊版工作')
  }
+ await page.selectOption('#language','en')
+ assert.equal(await page.locator('#title').textContent(),'All tasks')
+ await page.waitForFunction(()=>document.documentElement.lang==='en')
+ await page.evaluate(()=>window.daylistDesktop.load())
+ assert.equal(fs.readFileSync(joined('interface-language'),'utf8'),'en')
+ await page.selectOption('#language','zh-Hant')
  await page.evaluate(t=>Object.defineProperty(navigator,'clipboard',{value:{readText:async()=>t}}),table)
  await page.keyboard.press('Control+Shift+KeyV')
  await page.waitForSelector('#items article')

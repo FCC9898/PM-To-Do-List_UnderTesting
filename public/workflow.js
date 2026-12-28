@@ -1,3 +1,4 @@
+import {tr} from './language.js'
 export const cycles={none:'不重複',workday:'每個工作日',day:'每天',week:'每週',month:'每月',custom:'自訂天數'}
 export const due=t=>t.times[2]||t.times[1]||t.times[0]||0
 export const schedule=t=>[...t.times.slice(0,3),...Array(Math.max(0,3-t.times.length)).fill(null),t.later,t.follow]
@@ -10,7 +11,7 @@ const ymd=ms=>{const d=new Date(ms);return new Date(ms-d.getTimezoneOffset()*600
 export function recordSlip(t,oldDeadline,newDeadline,reason='',now=Date.now()){
  if(!oldDeadline||!newDeadline||newDeadline<=oldDeadline)return false
  t.slips=(t.slips||0)+1
- ;(t.history??=[]).unshift({at:now,note:`期限由 ${ymd(oldDeadline)} 延至 ${ymd(newDeadline)}`+(reason?`（${reason}）`:'')})
+ ;(t.history??=[]).unshift({at:now,note:tr`期限由 ${ymd(oldDeadline)} 延至 ${ymd(newDeadline)}`+(reason?`（${reason}）`:'')})
  return true
 }
 export function roll(time,mode,count,anchor){
@@ -113,7 +114,7 @@ export function projectSummaryText(tasks,projectName,now=Date.now()){
 }
 export function lookahead(tasks,days=14,now=Date.now()){
  const start=new Date(now);start.setHours(0,0,0,0)
- const wk=['日','一','二','三','四','五','六']
+ const wk=[tr('日'),tr('一'),tr('二'),tr('三'),tr('四'),tr('五'),tr('六')]
  const buckets=[]
  const byKey=new Map()
  for(let i=0;i<days;i++){
@@ -184,7 +185,7 @@ export function ownerDigest(tasks,owner,now=Date.now(),{escalate=false}={}){
  }
  return `${label} 您好，整理以下 ${items.length} 項需跟進的事項，再請更新目前進度、卡關點及預計完成時間，謝謝！\n${zhLines}\n\nHi ${label}, could you share the latest status, blockers, and ETA for the ${items.length} item(s) below? Thanks!\n${enLines}`
 }
-export function deferTask(t,targetMs,reason='批次順延',now=Date.now()){
+export function deferTask(t,targetMs,reason=tr('批次順延'),now=Date.now()){
  const oldDeadline=t.deadline||due(t)||0
  if(t.deadline&&t.deadline<=targetMs)t.deadline=targetMs
  const times=(t.times||[]).slice(0,3)
@@ -229,20 +230,20 @@ export function buildReport(tasks,{listId='all',range='week',format='text',now=D
  const start=+startDate
  const pool=listId==='all'?tasks:tasks.filter(t=>t.list===listId)
  const grouped=[
-  ['本週完成 / Completed',t=>t.done&&t.completed>=start],
-  ['逾期 / Overdue',t=>overdue(t,now)],
-  ['等待回覆 / Awaiting reply',t=>!t.done&&t.waiting],
-  ['其他待辦 / Other open items',t=>!t.done&&!overdue(t,now)&&!t.waiting]
+  [tr('本週完成 / Completed'),t=>t.done&&t.completed>=start],
+  [tr('逾期 / Overdue'),t=>overdue(t,now)],
+  [tr('等待回覆 / Awaiting reply'),t=>!t.done&&t.waiting],
+  [tr('其他待辦 / Other open items'),t=>!t.done&&!overdue(t,now)&&!t.waiting]
  ]
  let text
  if(format==='markdown'){
   text=grouped.map(([title,f])=>{
    const items=pool.filter(f)
-   return `### ${title} (${items.length})\n`+(items.map(t=>`- ${t.project?'['+t.project+'] ':''}${t.name}`+(t.owner?' — '+t.owner:'')+(t.history?.length?' · '+t.history[0].note:'')).join('\n')||'- （無）')
+   return `### ${title} (${items.length})\n`+(items.map(t=>`- ${t.project?'['+t.project+'] ':''}${t.name}`+(t.owner?' — '+t.owner:'')+(t.history?.length?' · '+t.history[0].note:'')).join('\n')||tr('- （無）'))
   }).join('\n\n')
  }else if(format==='table'){
   const clean=s=>String(s||'').replace(/\|/g,'/').replace(/\r?\n/g,' ')
-  const lines=['| 狀態 | 專案 | 待辦 | 負責人 | 備註 |','| --- | --- | --- | --- | --- |']
+  const lines=[tr('| 狀態 | 專案 | 待辦 | 負責人 | 備註 |'),'| --- | --- | --- | --- | --- |']
   for(const [title,f] of grouped){
    for(const t of pool.filter(f)){
     lines.push(`| ${clean(title.split(' / ')[0])} | ${clean(t.project)} | ${clean(t.name)} | ${clean(t.owner)} | ${clean(t.history?.[0]?.note||t.nextStep)} |`)
@@ -260,7 +261,7 @@ export function buildReport(tasks,{listId='all',range='week',format='text',now=D
 export function toggle(tasks,t,now,id){
  if(t.done){
   const child=tasks.find(x=>x.origin===t.id)
-  if(child)throw Error('下一期已建立。若要還原，請先移除下一期。')
+  if(child)throw Error(tr('下一期已建立。若要還原，請先移除下一期。'))
   t.done=false;t.completed=null
   return
  }
@@ -313,14 +314,14 @@ export function alerts(tasks,now=Date.now()){
    if(!time)return
    const repeat=!!(t.nag&&!t.ack&&time===due(t)&&i<3)
    const dueAt=repeat&&time<=now?time+(Math.floor((now-time)/600000)+1)*600000:time
-   const label=['準備','跟進','最後提醒','延後提醒','追蹤回覆'][i]
+   const label=[tr('準備'),tr('跟進'),tr('最後提醒'),tr('延後提醒'),tr('追蹤回覆')][i]
    if(dueAt>now)jobs.push({tag:t.id+'-'+i,due:dueAt,body:t.name+' · '+label,repeat})
   })
  }
  return jobs
 }
 export function readBackup(raw){
- const check=x=>{if(!x)throw Error('備份格式錯誤或資料不完整，未套用。')}
+ const check=x=>{if(!x)throw Error(tr('備份格式錯誤或資料不完整，未套用。'))}
  const string=(s,len=500)=>typeof s==='string'&&s.length<=len
  const id=s=>typeof s==='string'&&/^[a-f0-9-]{32,36}$/i.test(s)
  const date=d=>d==null||(Number.isSafeInteger(d)&&d>0&&d<253402300800000)
@@ -416,41 +417,41 @@ export function journey(tasks,now=Date.now()){
  const dayCount=days.size
  return {done,form:done>=24?2:done>=12?1:0,
   stats:{days:dayCount,bestStreak,highDone,projects},
-  quests:[['晨光起步','完成一項待辦',n,1],['穩定前進','完成三項待辦',n,3],['雙線出擊','在兩個清單各完成一項',today?.lists.size||0,2]],
+  quests:[[tr('晨光起步'),tr('完成一項待辦'),n,1],[tr('穩定前進'),tr('完成三項待辦'),n,3],[tr('雙線出擊'),tr('在兩個清單各完成一項'),today?.lists.size||0,2]],
   badges:[
-   ['sun','初次出發','完成首項待辦',done>=1,'',Math.min(done,1),1],
-   ['star','一鼓作氣','一天完成三項',best>=3,'紅結',Math.min(best,3),3],
-   ['list','左右開弓','同日完成兩份清單的待辦',span>=2,'新芽',Math.min(span,2),2],
-   ['calendar-days','日積月累','累積七天完成待辦',dayCount>=7,'月冠',Math.min(dayCount,7),7],
-   ['circle-check','森林守護','完成 12 項',done>=12,'森翼進化',Math.min(done,12),12],
-   ['star','星空領航','完成 24 項',done>=24,'星耀進化',Math.min(done,24),24],
-   ['repeat','七日連擊','連續 7 天完成待辦',bestStreak>=7,'藍披風',Math.min(bestStreak,7),7],
-   ['calendar-days','半月行者','累積 14 天完成待辦',dayCount>=14,'探險帽',Math.min(dayCount,14),14],
-   ['calendar-days','月度常勝','累積 30 天完成待辦',dayCount>=30,'金眼鏡',Math.min(dayCount,30),30],
-   ['sun','六十堅持','累積 60 天完成待辦',dayCount>=60,'日輪光環',Math.min(dayCount,60),60],
-   ['repeat','三十連勝','連續 30 天完成待辦',bestStreak>=30,'火羽飾',Math.min(bestStreak,30),30],
-   ['circle-check','五十里程','累積完成 50 項待辦',done>=50,'翡翠徽章',Math.min(done,50),50],
-   ['star','百項大師','累積完成 100 項待辦',done>=100,'星辰權杖',Math.min(done,100),100],
-   ['star','雙百傳奇','累積完成 200 項待辦',done>=200,'銀河披肩',Math.min(done,200),200],
-   ['alarm-clock','關鍵戰神','完成 10 項重要待辦',highDone>=10,'勇者盾牌',Math.min(highDone,10),10],
-   ['users','專案統帥','完成 3 個不同專案的待辦',projects>=3,'指揮旗幟',Math.min(projects,3),3]
+   ['sun',tr('初次出發'),tr('完成首項待辦'),done>=1,'',Math.min(done,1),1],
+   ['star',tr('一鼓作氣'),tr('一天完成三項'),best>=3,tr('紅結'),Math.min(best,3),3],
+   ['list',tr('左右開弓'),tr('同日完成兩份清單的待辦'),span>=2,tr('新芽'),Math.min(span,2),2],
+   ['calendar-days',tr('日積月累'),tr('累積七天完成待辦'),dayCount>=7,tr('月冠'),Math.min(dayCount,7),7],
+   ['circle-check',tr('森林守護'),tr('完成 12 項'),done>=12,tr('森翼進化'),Math.min(done,12),12],
+   ['star',tr('星空領航'),tr('完成 24 項'),done>=24,tr('星耀進化'),Math.min(done,24),24],
+   ['repeat',tr('七日連擊'),tr('連續 7 天完成待辦'),bestStreak>=7,tr('藍披風'),Math.min(bestStreak,7),7],
+   ['calendar-days',tr('半月行者'),tr('累積 14 天完成待辦'),dayCount>=14,tr('探險帽'),Math.min(dayCount,14),14],
+   ['calendar-days',tr('月度常勝'),tr('累積 30 天完成待辦'),dayCount>=30,tr('金眼鏡'),Math.min(dayCount,30),30],
+   ['sun',tr('六十堅持'),tr('累積 60 天完成待辦'),dayCount>=60,tr('日輪光環'),Math.min(dayCount,60),60],
+   ['repeat',tr('三十連勝'),tr('連續 30 天完成待辦'),bestStreak>=30,tr('火羽飾'),Math.min(bestStreak,30),30],
+   ['circle-check',tr('五十里程'),tr('累積完成 50 項待辦'),done>=50,tr('翡翠徽章'),Math.min(done,50),50],
+   ['star',tr('百項大師'),tr('累積完成 100 項待辦'),done>=100,tr('星辰權杖'),Math.min(done,100),100],
+   ['star',tr('雙百傳奇'),tr('累積完成 200 項待辦'),done>=200,tr('銀河披肩'),Math.min(done,200),200],
+   ['alarm-clock',tr('關鍵戰神'),tr('完成 10 項重要待辦'),highDone>=10,tr('勇者盾牌'),Math.min(highDone,10),10],
+   ['users',tr('專案統帥'),tr('完成 3 個不同專案的待辦'),projects>=3,tr('指揮旗幟'),Math.min(projects,3),3]
   ],
   gear:[
-   ['scarf','綠巾',done>=3,'完成 3 項'],
-   ['star','星徽',done>=6,'完成 6 項'],
-   ['crown','皇冠',done>=9,'完成 9 項'],
-   ['bow','紅結',best>=3,'一天完成 3 項'],
-   ['leaf','新芽',span>=2,'同日完成兩份清單的待辦'],
-   ['moon','月冠',dayCount>=7,'累積 7 天完成待辦'],
-   ['cape','藍披風',bestStreak>=7,'連續 7 天完成待辦'],
-   ['hat','探險帽',dayCount>=14,'累積 14 天完成待辦'],
-   ['glasses','金眼鏡',dayCount>=30,'累積 30 天完成待辦'],
-   ['halo','日輪光環',dayCount>=60,'累積 60 天完成待辦'],
-   ['phoenix','火羽飾',bestStreak>=30,'連續 30 天完成待辦'],
-   ['emerald','翡翠徽章',done>=50,'累積完成 50 項待辦'],
-   ['wand','星辰權杖',done>=100,'累積完成 100 項待辦'],
-   ['galaxy','銀河披肩',done>=200,'累積完成 200 項待辦'],
-   ['shield','勇者盾牌',highDone>=10,'完成 10 項重要待辦'],
-   ['banner','指揮旗幟',projects>=3,'完成 3 個不同專案的待辦']
+   ['scarf',tr('綠巾'),done>=3,tr('完成 3 項')],
+   ['star',tr('星徽'),done>=6,tr('完成 6 項')],
+   ['crown',tr('皇冠'),done>=9,tr('完成 9 項')],
+   ['bow',tr('紅結'),best>=3,tr('一天完成 3 項')],
+   ['leaf',tr('新芽'),span>=2,tr('同日完成兩份清單的待辦')],
+   ['moon',tr('月冠'),dayCount>=7,tr('累積 7 天完成待辦')],
+   ['cape',tr('藍披風'),bestStreak>=7,tr('連續 7 天完成待辦')],
+   ['hat',tr('探險帽'),dayCount>=14,tr('累積 14 天完成待辦')],
+   ['glasses',tr('金眼鏡'),dayCount>=30,tr('累積 30 天完成待辦')],
+   ['halo',tr('日輪光環'),dayCount>=60,tr('累積 60 天完成待辦')],
+   ['phoenix',tr('火羽飾'),bestStreak>=30,tr('連續 30 天完成待辦')],
+   ['emerald',tr('翡翠徽章'),done>=50,tr('累積完成 50 項待辦')],
+   ['wand',tr('星辰權杖'),done>=100,tr('累積完成 100 項待辦')],
+   ['galaxy',tr('銀河披肩'),done>=200,tr('累積完成 200 項待辦')],
+   ['shield',tr('勇者盾牌'),highDone>=10,tr('完成 10 項重要待辦')],
+   ['banner',tr('指揮旗幟'),projects>=3,tr('完成 3 個不同專案的待辦')]
   ]}
 }

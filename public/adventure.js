@@ -1,3 +1,4 @@
+import {tr} from './language.js'
 function monday(ts){
  const d=new Date(ts)
  d.setHours(0,0,0,0)
@@ -53,23 +54,23 @@ export function adventure(tasks,now=Date.now()){
  let best=0
  for(const count of weeks.values())best=Math.max(count,best)
  const pm=[
-  ['準時交付大師','期限內完成',prompt,100],
-  ['救火隊長','完成卡關或已解除卡關項目',saved,20],
-  ['催辦達人','結案待回覆或已催辦項目',chased,50],
-  ['風險管理專家','結案重要卡關或延期兩次的項目',risky,30],
-  ['專案終結者','有完成日期且無未結項目的專案',closed,10],
-  ['零逾期之王','最近連續工作日沒有逾期交件',cleanDays(tasks,now),7],
-  ['傳奇 PM','完成待辦',total,1000]
+  [tr('準時交付大師'),tr('期限內完成'),prompt,100],
+  [tr('救火隊長'),tr('完成卡關或已解除卡關項目'),saved,20],
+  [tr('催辦達人'),tr('結案待回覆或已催辦項目'),chased,50],
+  [tr('風險管理專家'),tr('結案重要卡關或延期兩次的項目'),risky,30],
+  [tr('專案終結者'),tr('有完成日期且無未結項目的專案'),closed,10],
+  [tr('零逾期之王'),tr('最近連續工作日沒有逾期交件'),cleanDays(tasks,now),7],
+  [tr('傳奇 PM'),tr('完成待辦'),total,1000]
  ]
  return {start,steps,previous:weeks.get(+last)||0,best,pm,closed}
 }
 export function trail(a,face){
  const date=new Date(a.start)
  const x=12+Math.min(a.steps/20,1)*76
- return `<h3>湖心島探險 · ${date.getMonth()+1}/${date.getDate()} 起</h3>
+ return tr`<h3>湖心島探險 · ${date.getMonth()+1}/${date.getDate()} 起</h3>
  <div class="trail"><div class="route"></div><div class="traveler" style="left:${x}%">${face}</div></div>
  <div class="pmStats"><b>本週 ${a.steps} 步</b><b>上週 ${a.previous} 步</b><b>最佳 ${a.best} 步</b></div>
- <p>${a.steps>=20?'已抵達湖心島，寶箱中的航海帽已加入裝備！':'再走 '+(20-a.steps)+' 步抵達湖心島，開啟航海帽寶箱。'}</p>
+ <p>${a.steps>=20?tr('已抵達湖心島，寶箱中的航海帽已加入裝備！'):tr('再走 ')+(20-a.steps)+tr(' 步抵達湖心島，開啟航海帽寶箱。')}</p>
  <p>週一重啟旅程。普通待辦 1 步、重要 3 步、解除卡關 5 步，每項取最高值。專案全部結案另加 5 步。依本機完成日期計算。零逾期依已結束的週一至週五及現存期限推算。</p>
  <h3>PM 成就</h3><div class="medals">${a.pm.map(([title,rule,n,target])=>`<div class="${n>=target?'unlocked':''}"><b>${n>=target?'✓ ':''}${title}</b><small>${rule}</small><progress max="${target}" value="${Math.min(n,target)}"></progress><small>${n} / ${target}</small></div>`).join('')}</div>`
 }

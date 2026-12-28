@@ -4,6 +4,8 @@ const path=require('node:path')
 const {pathToFileURL}=require('node:url')
 const {openStore}=require('./store.cjs')
 const {collect,update,nextWake,applyAction,buildToastXml}=require('./alarms.cjs')
+let english=false
+const ui=(zh,en)=>english?en:zh
 let installing=process.argv.includes('--installed')
 let watchdog,renderedCount,revision=0
 const installDir=path.dirname(process.execPath)
@@ -77,14 +79,14 @@ function openQuick(){
  quickWin.loadURL('daylist://app/quick.html')
 }
 function notify(body,sound,taskId){
- if(data?.enterprise||data?.privateAlerts)body='請開啟日序查看提醒。'
- const title='日序 · 待辦提醒'
+ if(data?.enterprise||data?.privateAlerts)body=ui('請開啟日序查看提醒。','Open Daylist to view this reminder.')
+ const title=ui('日序 · 待辦提醒','Daylist · Task reminder')
  const balloon=()=>tray.displayBalloon({title,content:body,icon,noSound:!sound})
  if(!Notification.isSupported())return balloon()
  try{
   if(live.size>32){const oldest=live.values().next().value;live.delete(oldest)}
   const opts=(process.platform==='win32'&&taskId&&!['summary','wrapup'].includes(taskId)&&!data?.enterprise)
-   ?{toastXml:buildToastXml({title,body,taskId,sound})}
+   ?{toastXml:buildToastXml({title,body,taskId,sound,english})}
    :{title,body,icon,silent:!sound}
   let item
   try{item=new Notification(opts)}catch{item=new Notification({title,body,icon,silent:!sound})}
@@ -103,25 +105,28 @@ function sameSent(a={},b={}){
  if(ka.length!==kb.length)return false
  return ka.every(k=>Boolean(a[k])===Boolean(b[k]))
 }
+function updateTooltip(){
+ if(data) tray.setToolTip(ui('日序 · ','Daylist · ')+data.tasks.filter(t=>!t.done).length+ui(' 項待辦',' open tasks'))
+}
 function scheduleWake(now){
  clearTimeout(timer)
  if(!data)return
- tray.setToolTip('日序 · '+data.tasks.filter(t=>!t.done).length+' 項待辦')
+ updateTooltip()
  const delay=nextWake(data,now)
  if(delay!==null)timer=setTimeout(tick,delay)
 }
 function deliver(alerts){
  for(const a of alerts){
-  const body=a.stage===0?a.name:(a.name+' · '+['準備','跟進','最後提醒','延後提醒','追蹤回覆'][a.stage-1])
+  const body=a.stage===0?a.name:(a.name+' · '+(english?['Prepare','Follow up','Final reminder','Snoozed','Check for a reply']:['準備','跟進','最後提醒','延後提醒','追蹤回覆'])[a.stage-1])
   notify(body,data.sound&&!a.silent,a.id)
  }
 }
 function tick(){
  if(!data)return
  const now=Date.now()
- const {sent,alerts}=collect(data,now)
+ const {sent,alerts}=collect(data,now,english)
  if(!sameSent(sent,data.sent)){
-  try{persist({...data,sent})}catch{data.sent=sent;notify('無法寫入紀錄，重啟後提醒可能重複。',false)}
+  try{persist({...data,sent})}catch{data.sent=sent;notify(ui('無法寫入紀錄，重啟後提醒可能重複。','Could not save. Reminders may repeat after restart.'),false)}
  }
  scheduleWake(now)
  deliver(alerts)
@@ -140,7 +145,7 @@ function handleProtocol(argv=[]){
    const next=applyAction(data,op,taskId,now)
    if(next){
     const updated=update(data,next,now)
-    const {sent,alerts}=collect(updated,now)
+    const {sent,alerts}=collect(updated,now,english)
     persist({...updated,sent})
     scheduleWake(now)
     deliver(alerts)
@@ -221,19 +226,31 @@ async function start(){
  tray.setToolTip('日序 Daylist')
  tray.on('click',open)
  tray.on('balloon-click',open)
- tray.setContextMenu(Menu.buildFromTemplate([
-  {label:'開啟日序',click:open},
-  {label:'Copilot 匯入中心',click:()=>open('import')},
-  {label:'快速新增',click:openQuick},
-  {label:'桌面便利貼',type:'checkbox',click:item=>{
-   mini=item.checked
-   if(win){win.setAlwaysOnTop(mini);win.setSize(...(mini?[440,620]:[1120,820]))}
-   open()
-  }},
-  {label:'測試通知',click:()=>notify('這是測試通知',data?.sound!==false)},
-  {type:'separator'},
-  {label:'結束日序並停止提醒',click:()=>app.quit()}
- ]))
+ const languageFile=path.join(path.dirname(file),'interface-language')
+ try{english=fs.readFileSync(languageFile,'utf8')==='en'}catch{}
+ function updateMenu(){
+  tray.setContextMenu(Menu.buildFromTemplate([
+   {label:ui('開啟日序','Open Daylist'),click:open},
+   {label:ui('Copilot 匯入中心','Copilot import'),click:()=>open('import')},
+   {label:ui('快速新增','Quick add'),click:openQuick},
+   {label:ui('桌面便利貼','Always on top'),checked:mini,type:'checkbox',click:item=>{
+    mini=item.checked
+    if(win){win.setAlwaysOnTop(mini);win.setSize(...(mini?[440,620]:[1120,820]))}
+    open()
+   }},
+   {label:ui('測試通知','Test notification'),click:()=>notify(ui('這是測試通知','This is a test notification'),data?.sound!==false)},
+   {type:'separator'},
+   {label:ui('結束日序並停止提醒','Quit Daylist and stop reminders'),click:()=>app.quit()}
+  ]))
+ }
+ updateMenu()
+ ipcMain.on('uiLanguage',(event,lang)=>{
+  if(event.sender!==win?.webContents||!['en','zh-Hant'].includes(lang))return
+  english=lang==='en'
+  try{fs.writeFileSync(languageFile,lang)}catch{console.warn('Cannot persist tray language')}
+  updateMenu()
+  updateTooltip()
+ })
  let autoStart=installing?(data?.autoStart??true):
   data?app.getLoginItemSettings(login).openAtLogin:startup(true)
  if(!installing&&data&&!autoStart&&data.autoStart===true&&app.getLoginItemSettings().openAtLogin)autoStart=startup(true)
@@ -244,11 +261,11 @@ async function start(){
  })
  ipcMain.on('appendTask',(e,name)=>{
   if(e.sender!==quickWin?.webContents||typeof name!=='string'||!name.trim()||name.length>100||!data?.lists?.length){
-   e.returnValue='無法加入，請開啟主視窗確認清單。';return
+   e.returnValue=ui('無法加入，請開啟主視窗確認清單。','Open the main window and check your lists.');return
   }
   const task={id:require('node:crypto').randomUUID(),name:name.trim(),list:data.lists[0].id,times:[],done:false,created:Date.now()}
   try{persist({...data,tasks:[task,...data.tasks]})}
-  catch{e.returnValue='儲存失敗，請確認磁碟空間後重試。';return}
+  catch{e.returnValue=ui('儲存失敗，請確認磁碟空間後重試。','Cannot save. Check disk space and retry.');return}
   e.returnValue=''
   scheduleWake(Date.now())
   broadcastSync(e.sender)
@@ -256,35 +273,35 @@ async function start(){
  ipcMain.on('save',(e,next,expected)=>{
   if(expected!==revision){
    broadcastSync(null)
-   e.returnValue='待辦剛剛變更，請核對最新清單後重試。'
+   e.returnValue=ui('待辦剛剛變更，請核對最新清單後重試。','Tasks changed. Check the latest list and retry.')
    return
   }
   try{
    if(next.autoStart!==(data?.autoStart??autoStart)&&startup(next.autoStart)!==next.autoStart)
-    throw Error('無法變更自動啟動，請檢查 Windows 啟動應用程式設定。')
+    throw Error(ui('無法變更自動啟動，請檢查 Windows 啟動應用程式設定。','Check Windows startup app settings.'))
    const now=Date.now()
    const updated=update(data,next,now)
-   const {sent,alerts}=collect(updated,now)
+   const {sent,alerts}=collect(updated,now,english)
    persist({...updated,sent})
    configureShortcut()
    scheduleWake(now)
    deliver(alerts)
    broadcastSync(e.sender)
    e.returnValue={revision}
-  }catch(err){e.returnValue='儲存失敗，請檢查磁碟空間與啟動設定。'+err.message}
+  }catch(err){e.returnValue=ui('儲存失敗，請檢查磁碟空間與啟動設定。','Cannot save. Check disk space and startup settings. ')+err.message}
  })
- ipcMain.handle('test',(_,sound)=>notify('這是測試通知',sound))
+ ipcMain.handle('test',(_,sound)=>notify(ui('這是測試通知','This is a test notification'),sound))
  ipcMain.handle('openLink',async(_,raw)=>{
-  if(data?.enterprise)throw Error('企業安全模式已停用外部連結與路徑')
+  if(data?.enterprise)throw Error(ui('企業安全模式已停用外部連結與路徑','Enterprise mode disables external links and paths.'))
   const target=String(raw||'').trim()
-  if(!target||target.length>500)throw Error('無效的連結或路徑')
+  if(!target||target.length>500)throw Error(ui('無效的連結或路徑','Invalid link or path'))
   if(/^https?:\/\//i.test(target)){
    const u=new URL(target)
-   if(u.protocol!=='http:'&&u.protocol!=='https:')throw Error('只支援 http/https 連結')
+   if(u.protocol!=='http:'&&u.protocol!=='https:')throw Error(ui('只支援 http/https 連結','Only HTTP and HTTPS links are supported.'))
    await shell.openExternal(u.href)
    return
   }
-  if(!fs.existsSync(target))throw Error('找不到指定的本機路徑')
+  if(!fs.existsSync(target))throw Error(ui('找不到指定的本機路徑','Local path not found'))
   const st=fs.statSync(target)
   if(st.isDirectory()){
    const err=await shell.openPath(target)

@@ -1,3 +1,4 @@
+import {tr} from './language.js'
 export const promptText=`請閱讀這封 Outlook 郵件與歷史往來，只列出仍未完成的行動項目，每項一列。請只回覆表格，使用下列七個欄位：
 Project | Action Item | Owner | Deadline | Priority | Status | Next Step
 日期請用 YYYY-MM-DD，已知時間時加上 HH:mm（24 小時制，當地時間）。優先度為 High、Medium、Low。狀態為 Open、In progress 或 Waiting。未知內容填 TBD，請勿猜測負責人或期限。不要包含郵件內文、簽名或額外說明。`
@@ -58,8 +59,8 @@ export function fromTable(matrix,source='Copilot'){
   const row=normalizeRow(obj)
   if(row.name)result.push(row)
  }
- if(!result.length)throw Error('找不到待辦。請保留 Action Item 或「待辦事項」欄位標題和至少一列內容。')
- if(result.length>500)throw Error('一次最多預覽 500 項，請分批匯入。')
+ if(!result.length)throw Error(tr('找不到待辦。請保留 Action Item 或「待辦事項」欄位標題和至少一列內容。'))
+ if(result.length>500)throw Error(tr('一次最多預覽 500 項，請分批匯入。'))
  return result
 }
 export function duplicates(row,existing){
@@ -85,14 +86,14 @@ export function makeTasks(rows,existing,{list,offsets=[],hour='17:00',at=Date.no
   const row={...candidate,...normalizeRow(candidate)}
   const old=duplicates(row,existing)
   const title=row.name.trim(),deadline=parseDeadline(row.deadline,hour)
-  if(row.sourceId.length>4000||row.sender.length>4000)throw Error('郵件識別碼或寄件人欄位過長。')
-  if(!title||title.length>100||row.owner.length>50||row.project.length>120||row.status.length>80||row.nextStep.length>1000)throw Error('請檢查名稱（1–100 字）、負責人（50 字）、專案（120 字）、狀態（80 字）與下一步（1000 字）。')
-  if(Number.isNaN(deadline))throw Error('請修正期限或填 TBD。日期須含年份。')
-  if(duplicates(row,[...adds,...updates.values()]))throw Error('同一批次有重複項目，請取消其中一項。')
-  if(old&&(!row.update||old.id!==row.update))throw Error('已有相符待辦，請選擇更新或取消勾選。')
-  if(row.update&&!old)throw Error('比對結果已變更，請重新確認。')
-  if(old?.done||finished(row.status))throw Error('已完成或取消的項目不會重新建立。')
-  if(old&&updates.has(old.id))throw Error('同一筆待辦只能更新一次。')
+  if(row.sourceId.length>4000||row.sender.length>4000)throw Error(tr('郵件識別碼或寄件人欄位過長。'))
+  if(!title||title.length>100||row.owner.length>50||row.project.length>120||row.status.length>80||row.nextStep.length>1000)throw Error(tr('請檢查名稱（1–100 字）、負責人（50 字）、專案（120 字）、狀態（80 字）與下一步（1000 字）。'))
+  if(Number.isNaN(deadline))throw Error(tr('請修正期限或填 TBD。日期須含年份。'))
+  if(duplicates(row,[...adds,...updates.values()]))throw Error(tr('同一批次有重複項目，請取消其中一項。'))
+  if(old&&(!row.update||old.id!==row.update))throw Error(tr('已有相符待辦，請選擇更新或取消勾選。'))
+  if(row.update&&!old)throw Error(tr('比對結果已變更，請重新確認。'))
+  if(old?.done||finished(row.status))throw Error(tr('已完成或取消的項目不會重新建立。'))
+  if(old&&updates.has(old.id))throw Error(tr('同一筆待辦只能更新一次。'))
   const t=old?{...old}:{id:uuid(),list,created:at,done:false,times:[],steps:[],history:[]}
   t.name=title
   for(const k of ['project','owner','priority','status','nextStep','sourceId','sender'])if(row[k])t[k]=row[k]
@@ -106,7 +107,7 @@ export function makeTasks(rows,existing,{list,offsets=[],hour='17:00',at=Date.no
   if(deadline){
    if(old?.deadline&&deadline>old.deadline){
     t.slips=(old.slips||0)+1
-    t.history=[{at,note:`期限由 ${localText(old.deadline).slice(0,10)} 延至 ${localText(deadline).slice(0,10)}（匯入更新）`},...(old.history||[])]
+    t.history=[{at,note:tr`期限由 ${localText(old.deadline).slice(0,10)} 延至 ${localText(deadline).slice(0,10)}（匯入更新）`},...(old.history||[])]
    }
    t.deadline=deadline
    if(offsets.length){
@@ -121,6 +122,6 @@ export function makeTasks(rows,existing,{list,offsets=[],hour='17:00',at=Date.no
   }
   if(old)updates.set(t.id,t);else adds.push(t)
  }
- if(!adds.length&&!updates.size)throw Error('請至少勾選一項可匯入的待辦。')
+ if(!adds.length&&!updates.size)throw Error(tr('請至少勾選一項可匯入的待辦。'))
  return {tasks:[...adds,...existing.map(t=>updates.get(t.id)||t)],added:adds.length,updated:updates.size}
 }

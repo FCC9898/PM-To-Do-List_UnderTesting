@@ -1,4 +1,6 @@
+import {tr,bindLanguage} from './language.js'
 import {quickParse} from './workflow.js'
+bindLanguage()
 const api=window.daylistDesktop
 const input=document.querySelector('#quickbarInput')
 const error=document.querySelector('#quickError')
@@ -21,7 +23,7 @@ document.querySelector('#quickbar').onsubmit=e=>{
  }catch(err){
   remember()
   error.textContent=err.message
-  button.textContent='重試'
+  button.textContent=tr('重試')
   input.focus()
   return
  }

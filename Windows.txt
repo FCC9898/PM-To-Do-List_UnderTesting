@@ -1,4 +1,7 @@
-日序 Daylist 1.21.1 · PM 助手與每週冒險 • Windows 10/11 x64
+日序 Daylist 1.22.0 · 繁中 / English • Windows 10/11 x64
+
+1.22.0 於首頁頂端切換語言，偏好會保留在本機。切換語言不會修改待辦或提醒時間。
+Choose English from the top bar. Daylist remembers your language on this device.
 
 1.18–1.21 使用說明
 • PM 助手內的戰情分數可調權重，每個專案同一項風險只計一次。甘特圖顯示兩週內到期項目。

@@ -101,3 +101,18 @@ test('90 simulated days of 3 stages with hourly restarts and no duplicate delive
  }
  assert.equal(seen.size,270)
 })
+
+test('English tray notifications preserve task names, delivery keys and actions',()=>{
+ const now=+new Date(2026,9,5,9,1)
+ const data={enabled:true,tasks:[{...task,times:[now]}],morning:{enabled:true,time:'09:00'},wrapup:{enabled:true,time:'09:00'}}
+ const zh=collect(data,now)
+ const en=collect(data,now,true)
+ assert.deepEqual(en.sent,zh.sent)
+ assert.equal(en.alerts.find(a=>a.id==='a').name,'會議')
+ assert.match(en.alerts.find(a=>a.id==='summary').name,/Morning brief/)
+ assert.match(en.alerts.find(a=>a.id==='wrapup').name,/Wrap up/)
+ const toast=buildToastXml({title:'Daylist',body:'會議',taskId:'a',sound:true,english:true})
+ assert.match(toast,/Snooze 15 min/)
+ assert.match(toast,/Mark complete/)
+ assert.match(toast,/會議/)
+})

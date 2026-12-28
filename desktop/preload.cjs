@@ -1,6 +1,7 @@
 const {contextBridge,ipcRenderer}=require('electron')
 let revision=-1
 contextBridge.exposeInMainWorld('daylistDesktop',{
+ setLanguage:lang=>ipcRenderer.send('uiLanguage',lang),
  ready:count=>ipcRenderer.send('uiReady',count),
  appendTask:name=>ipcRenderer.sendSync('appendTask',name),
  onReminder:fn=>ipcRenderer.on('reminder',(_,id)=>fn(id)),

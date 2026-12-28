@@ -60,7 +60,7 @@ function nextMorning(data,now){
  }
  return +d
 }
-function collect(data,now){
+function collect(data,now,english=false){
  const sent={},alerts=[]
  const quiet=isQuiet(data,now)
  for(const task of data.tasks){
@@ -96,7 +96,7 @@ function collect(data,now){
     const overdueCount=open.filter(t=>[t.deadline||t.times.filter(Boolean).at(-1)||0,t.follow].some(x=>x&&x<=now)).length
     const todayCount=open.filter(t=>[...stages(t),t.deadline].some(x=>x&&dayKey(x)===today)).length
     const waitingCount=open.filter(t=>t.waiting).length
-    alerts.push({id:'summary',name:`晨間摘要 · 待處理 ${open.length} 項（逾期 ${overdueCount} · 今日 ${todayCount} · 等待回覆 ${waitingCount}）`,stage:0,time:mDue,silent:quiet})
+    alerts.push({id:'summary',name:english?`Morning brief · ${open.length} open (${overdueCount} overdue · ${todayCount} today · ${waitingCount} awaiting replies)`:`晨間摘要 · 待處理 ${open.length} 項（逾期 ${overdueCount} · 今日 ${todayCount} · 等待回覆 ${waitingCount}）`,stage:0,time:mDue,silent:quiet})
    }
   }
  }
@@ -105,7 +105,7 @@ function collect(data,now){
  const end=morningTimestamp({...data,morning:data.wrapup},now)
  if(end&&end<=now&&now-end<3600000&&!sent[wrap]){
   sent[wrap]=true
-  alerts.push({id:'wrapup',name:'下班前整理 · 確認今天的成果與明日優先事項',stage:0,time:end,silent:quiet})
+  alerts.push({id:'wrapup',name:english?'Wrap up · Review today and plan tomorrow':'下班前整理 · 確認今天的成果與明日優先事項',stage:0,time:end,silent:quiet})
  }
  return {sent,alerts:alerts.sort((a,b)=>a.time-b.time)}
 }
@@ -195,11 +195,11 @@ function applyAction(data,op,taskId,now){
 function xmlEsc(s){
  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')
 }
-function buildToastXml({title,body,taskId,sound}){
+function buildToastXml({title,body,taskId,sound,english=false}){
  const encId=encodeURIComponent(String(taskId||''))
  const launch=`daylist://action?op=open&id=${encId}`
  const snooze=`daylist://action?op=snooze15&id=${encId}`
  const done=`daylist://action?op=done&id=${encId}`
- return `<toast launch="${xmlEsc(launch)}" activationType="protocol"><visual><binding template="ToastGeneric"><text>${xmlEsc(title)}</text><text>${xmlEsc(body)}</text></binding></visual><actions><action content="延後 15 分" arguments="${xmlEsc(snooze)}" activationType="protocol"/><action content="標記完成" arguments="${xmlEsc(done)}" activationType="protocol"/></actions>${sound?'':'<audio silent="true"/>'}</toast>`
+ return `<toast launch="${xmlEsc(launch)}" activationType="protocol"><visual><binding template="ToastGeneric"><text>${xmlEsc(title)}</text><text>${xmlEsc(body)}</text></binding></visual><actions><action content="${english?'Snooze 15 min':'延後 15 分'}" arguments="${xmlEsc(snooze)}" activationType="protocol"/><action content="${english?'Mark complete':'標記完成'}" arguments="${xmlEsc(done)}" activationType="protocol"/></actions>${sound?'':'<audio silent="true"/>'}</toast>`
 }
 module.exports={collect,update,nextWake,isQuiet,nextQuietEnd,applyAction,buildToastXml}

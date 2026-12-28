@@ -1,3 +1,4 @@
+import {tr} from './language.js'
 // Keep a bounded page of variable-height task cards. Reuse unchanged rows.
 export function taskView(container,size=100){
  let page=0,previous='',rows=new Map()
@@ -12,6 +13,8 @@ export function taskView(container,size=100){
   page=Math.min(page,last)
   pager.hidden=last===0
   const draw=()=>{
+   pager.firstElementChild.textContent=tr('上一頁')
+   pager.lastElementChild.textContent=tr('下一頁')
    pager.firstElementChild.disabled=page===0
    pager.lastElementChild.disabled=page===last
    pager.children[1].textContent=(page+1)+' / '+(last+1)
