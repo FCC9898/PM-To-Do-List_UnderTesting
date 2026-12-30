@@ -31,7 +31,8 @@ python desktop/release.py company electron-v45.8.2-win32-x64.zip
 1. 驗證 Electron 雜湊，套用應用程式圖示與版本，簽署並驗證 Daylist.exe，再驗證 ZIP 中解出的執行檔。
 2. 編譯 NSIS，核對 CRC 和內容，簽署並驗證 Daylist-Setup.exe，再次比對封裝內容。正式模式使用 SHA-256 與時間戳，SHA-1 指紋只用來選擇憑證。SignTool 回傳警告或錯誤、憑證不符或時間戳缺失即停止。
 3. 成功才產生 releases/版本-模式 資料夾、release.json 和 SHA256SUMS.txt。已存在同名資料夾時先歸檔，避免覆蓋。發布前核對指紋與預期發行者。雜湊清單供校驗，不能取代獨立信任來源。
-4. 驗收時在 Windows 對安裝檔與安裝後的主程式各執行 `signtool verify /pa /tw /v 檔名`，適用於有時間戳的正式版本。另測試企業政策、更新、啟動、通知與資料保留。EXE 簽章不會單獨保護解壓後的外部 JS，對外優先提供已簽章安裝程式。
+4. 每次透過 `desktop/release.py` 發布成功後，自動更新專案根目錄的 `Daylist-Setup.exe` 和 `Daylist-Setup.sha256`。各簽章模式共用這個位置，以最後成功發布的版本為準。可執行 `shasum -a 256 -c Daylist-Setup.sha256` 驗證。若安裝檔被占用，請關閉安裝程式後從已驗證的版本目錄重新同步。
+5. 驗收時在 Windows 對安裝檔與安裝後的主程式各執行 `signtool verify /pa /tw /v 檔名`，適用於有時間戳的正式版本。另測試企業政策、更新、啟動、通知與資料保留。EXE 簽章不會單獨保護解壓後的外部 JS，對外優先提供已簽章安裝程式。
 
 `python tests/signing.py` 測試正式參數和失敗處理，採模擬命令。個別執行 build.py 或 setup.py 只會產生未簽章開發檔，正式發行請使用 release.py。
 

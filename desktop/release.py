@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import sys
@@ -64,6 +65,36 @@ def windows(mode):
         verify(path)
     return sign,verify,thumb
 
+def publish_installer(target):
+    """Promote a verified release without copying directly over the live EXE."""
+    root=target.parent.parent
+    exe=root/'Daylist-Setup.exe'
+    checksum=exe.with_suffix('.sha256')
+    lines=(target/'SHA256SUMS.txt').read_text(encoding='ascii').splitlines()
+    hashes=[line.split('  ')[0] for line in lines if line.endswith('  '+exe.name)]
+    if len(hashes)!=1 or not re.fullmatch('[0-9a-f]{64}',hashes[0]):
+        raise ValueError('Missing or ambiguous installer checksum')
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        staged=Path(tmp)/exe.name
+        staged_sum=Path(tmp)/checksum.name
+        shutil.copyfile(target/exe.name,staged)
+        if sha256_file(staged)!=hashes[0]:
+            raise ValueError('Installer checksum mismatch')
+        staged_sum.write_text(hashes[0]+'  '+exe.name+'\n',encoding='ascii')
+        previous=Path(tmp)/'previous.sha256'
+        if checksum.exists():
+            shutil.copyfile(checksum,previous)
+        staged_sum.replace(checksum)
+        try:
+            staged.replace(exe)
+        except OSError:
+            # Windows can refuse replacement while the installer is running.
+            if previous.exists():
+                previous.replace(checksum)
+            else:
+                checksum.unlink()
+            raise
+
 def release(args):
     if args.offline and args.mode!='dev':
         raise ValueError('Offline signing is limited to development')
@@ -92,7 +123,9 @@ def release(args):
         lines=[sha256_file(f)+'  '+f.name for f in sorted(out.iterdir())]
         (out/'SHA256SUMS.txt').write_text('\n'.join(lines)+'\n',encoding='ascii')
         out.rename(target)
+    publish_installer(target)
     print('Verified:',target)
+    print('Updated:',base.parent/'Daylist-Setup.exe')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()

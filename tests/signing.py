@@ -11,6 +11,39 @@ import tempfile
 from types import SimpleNamespace
 
 class Signing(unittest.TestCase):
+    def test_publish_installer_and_preserve_previous_on_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            target=root/'releases'/'1.22.0-dev'
+            target.mkdir(parents=True)
+            exe=root/'Daylist-Setup.exe'
+            checksum=root/'Daylist-Setup.sha256'
+            source=target/exe.name
+            manifest=target/'SHA256SUMS.txt'
+            source.write_bytes(b'first')
+            manifest.write_text(release.sha256_file(source)+'  '+exe.name+'\n')
+            release.publish_installer(target)
+            self.assertEqual(exe.read_bytes(),b'first')
+            original=checksum.read_bytes()
+            self.assertEqual(original,manifest.read_bytes())
+            source.write_bytes(b'next')
+            with self.assertRaises(ValueError):
+                release.publish_installer(target)
+            self.assertEqual(exe.read_bytes(),b'first')
+            manifest.write_text(release.sha256_file(source)+'  '+exe.name+'\n')
+            replace=Path.replace
+            def locked(path,destination):
+                if destination==exe:
+                    raise PermissionError('busy')
+                return replace(path,destination)
+            with patch.object(Path,'replace',locked), self.assertRaises(PermissionError):
+                release.publish_installer(target)
+            self.assertEqual(checksum.read_bytes(),original)
+            self.assertEqual(exe.read_bytes(),b'first')
+            release.publish_installer(target)
+            self.assertEqual(exe.read_bytes(),b'next')
+            self.assertEqual(checksum.read_bytes(),manifest.read_bytes())
+
     def test_missing_timestamp_is_not_success(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(dev_identity,'check'),patch.object(dev_identity,'check_private'),patch.object(release,'run') as run:
             cert=Path(tmp)/'dummy.crt'
