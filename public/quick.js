@@ -1,3 +1,6 @@
+import {preference,showTheme,watchTheme} from './theme.js'
+showTheme(preference())
+watchTheme(showTheme)
 import {tr,bindLanguage} from './language.js'
 import {quickParse} from './workflow.js'
 bindLanguage()

@@ -11,6 +11,9 @@
 <div id="shade"></div>
 <aside>
 <div class="brand"><img src="/192.png" width="36" alt="">日序 <small>Daylist</small></div>
+<div id="themes" role="group" aria-label="主題">
+<button data-mode="light">淺色</button><button data-mode="dark">深色</button><button data-mode="auto">跟隨系統</button>
+</div>
 <button data-import class="importLink">＋　Copilot 匯入</button><nav id="views"></nav>
 <div class="line"></div>
 <div class="row caption">我的清單<button data-action="lists" aria-label="管理清單" data-icon="plus"></button></div>
@@ -25,7 +28,7 @@
 <main>
 <header class="row"><button id="menu" aria-label="開啟選單" data-icon="menu"></button><span id="date"></span><div class="spacer"></div>
 <select id="language" aria-label="語言 / Language"><option value="zh-Hant" lang="zh-Hant">繁體中文</option><option value="en" lang="en">English</option></select>
-<button data-import class="mobileImport" aria-label="Copilot 匯入" data-icon="plus"></button><button id="themeBtn" aria-label="切換深淺主題" data-icon="moon"></button><button aria-label="提醒月曆" data-action="agenda" data-icon="calendar-days"></button><button aria-label="搜尋待辦" id="searchBtn" data-icon="search"></button>
+<button data-import class="mobileImport" aria-label="Copilot 匯入" data-icon="plus"></button><button id="themeBtn" aria-label="切換深淺主題" ></button><button aria-label="提醒月曆" data-action="agenda" data-icon="calendar-days"></button><button aria-label="搜尋待辦" id="searchBtn" data-icon="search"></button>
 <button aria-label="通知設定" data-action="notify" data-icon="bell"></button></header>
 <div id="presentBar" hidden></div>
 <input type="search" hidden id="search" placeholder="搜尋全部待辦…" aria-label="搜尋全部待辦">

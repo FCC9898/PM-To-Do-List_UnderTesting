@@ -1,5 +1,9 @@
 // UI copy only. Never apply to task fields or imported content.
 export default {
+ "淺色": "Light",
+ "深色": "Dark",
+ "切換至深色模式": "Switch to dark mode",
+ "切換至淺色模式": "Switch to light mode",
  "日序": "Daylist",
  "達到 Lv. ": " reached Lv. ",
  "升級了！": "Level up! ",
@@ -80,7 +84,7 @@ export default {
  "會議": "Meeting",
  "交付": "Delivery",
  "主題": "Theme",
- "跟隨系統": "System default",
+ "跟隨系統": "System",
  "深色模式": "Dark",
  "淺色模式": "Light",
  "今日": "Today",

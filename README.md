@@ -2,7 +2,11 @@
 
 English | [繁體中文](README.zh-TW.md)
 
-Daylist is a bilingual task manager for Windows and the web. Turn meeting notes into action items, track owners and deadlines, and schedule up to three reminders per task. Completing work also helps a companion level up. This guide covers **1.22.0**.
+Daylist is a bilingual task manager for Windows and the web. Turn meeting notes into action items, track owners and deadlines, and schedule up to three reminders per task. Completing work also helps a companion level up. This guide covers **1.23.0**.
+
+## Appearance
+
+Choose **Light**, **Dark** or **System** in the sidebar. The moon or sun in the top bar switches directly between light and dark. Your choice is saved locally and also applies to the Windows quick entry window.
 
 ## Switch languages
 

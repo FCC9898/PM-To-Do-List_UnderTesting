@@ -1,3 +1,4 @@
+import {preference,rememberTheme,showTheme,watchTheme} from './theme.js'
 import {tr,english,locale,bindLanguage} from './language.js'
 import {adventure,trail} from './adventure.js'
 import {roomView,furnish} from './room.js'
@@ -57,22 +58,27 @@ function bundleLabels(b){
  const original=defaultBundles.find(x=>x.name===b.name&&JSON.stringify(x.steps)===JSON.stringify(b.steps))
  return original?{name:tr(b.name),steps:b.steps.map(step=>tr(step))}:b
 }
-state.theme??=localStorage.getItem('daylistTheme')||'auto'
+state.theme=(desktop?state.theme:preference())||state.theme||'auto'
+if(desktop&&preference()!==state.theme)rememberTheme(state.theme)
 state.quiet??={enabled:false,start:'18:30',end:'08:30',weekends:true}
 state.morning??={enabled:false,time:'09:00'}
 state.trash=pruneTrash(state.trash)
 let current='all',chosen=state.lists[0].id,draft=[],byTime=false,timer,recognition,batchMode=false,selectedIds=new Set(),filterOpen=false,filterProject='',filterOwner='',filterState='',presenting=false
 const isPersonalList=l=>/^(個人|生活|personal|life)$/i.test((l?.name||'').trim())
 function applyTheme(){
- const t=state.theme||'auto'
- if(t==='auto')delete document.documentElement.dataset.theme
- else document.documentElement.dataset.theme=t
+ const dark=showTheme(state.theme)
  const btn=$('#themeBtn')
- if(btn){
-  btn.innerHTML=icon(t==='dark'?'sun':'moon')
-  btn.title={auto:tr('主題：跟隨系統'),dark:tr('主題：深色模式'),light:tr('主題：淺色模式')}[t]||tr('切換深淺主題')
+ btn.innerHTML=icon(dark?'sun':'moon')+'<span>'+tr(dark?'淺色':'深色')+'</span>'
+ btn.title=tr(dark?'切換至淺色模式':'切換至深色模式')
+ btn.setAttribute('aria-label',btn.title)
+ for(const option of document.querySelectorAll('#themes button')){
+  option.setAttribute('aria-pressed',String(option.dataset.mode===state.theme))
  }
 }
+watchTheme(mode=>{
+ if(!desktop)state.theme=mode||'auto'
+ applyTheme()
+})
 applyTheme()
 const list=id=>state.lists.find(l=>l.id===id)
 const dot=l=>`<i class="dot" style="background:${l.color}"></i>`
@@ -402,14 +408,19 @@ function trashModal(){
   state.trash=[];if(save()===false)return;dialog.close();toast(tr('已清空回收桶'))
  }
 }
-$('#themeBtn')?.addEventListener('click',()=>{
- const order=['auto','dark','light']
- state.theme=order[(order.indexOf(state.theme)+1)%order.length]
- localStorage.setItem('daylistTheme',state.theme)
+function chooseTheme(mode){
+ if(state.theme===mode)return
+ state.theme=mode
+ if(desktop&&save()===false)return
+ rememberTheme(mode)
  applyTheme()
- if(desktop)save()
- toast({auto:tr('主題：跟隨系統'),dark:tr('主題：深色模式'),light:tr('主題：淺色模式')}[state.theme])
-})
+ toast({auto:tr('主題：跟隨系統'),dark:tr('主題：深色模式'),light:tr('主題：淺色模式')}[mode])
+}
+$('#themeBtn').onclick=()=>chooseTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')
+$('#themes').onclick=e=>{
+ const mode=e.target.closest('[data-mode]')?.dataset.mode
+ if(mode)chooseTheme(mode)
+}
 $('#batchBtn')?.addEventListener('click',()=>{batchMode=!batchMode;selectedIds.clear();render()})
 $('#tasks').addEventListener('change',e=>{
  if(!e.target.classList.contains('batchPick'))return
@@ -484,7 +495,7 @@ $('#presentBar')?.addEventListener('click',e=>{
  if(e.target.id==='exitPresent'){presenting=false;render()}
 })
 function help(){
- if(desktop)return modal(tr('日序 1.22.0 · Windows'),tr`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
+ if(desktop)return modal(tr('日序 1.23.0 · Windows'),tr`<p>按 Ctrl + Shift + V 匯入剪貼簿表格，或從側欄「Copilot 匯入」選取 Excel、Outlook 郵件或行事曆。公司模式下停用線上語音，其他本機功能可正常使用。</p><p>按一下輸入欄，再按 Windows 鍵 + H 以聽寫新增待辦。系統聽寫可能需要網路。</p>
  <p>提醒保存在這台電腦，不需連網。關閉或最小化視窗後，日序會留在右下角系統匣。按日序圖示即可開啟，按右鍵可完全結束。</p>
  <p>在鈴鐺設定中可測試通知、調整音效和登入時自動啟動。睡眠或關機期間無法準時通知，恢復執行後會補發未滿一小時的提醒。</p>
  <p>常用項目旁的鉛筆可以修改範本。點擊範本就會以所選分類和提醒時間加入待辦。</p>`)
@@ -632,7 +643,7 @@ function refresh(){
  }
 }
 window.addEventListener('online',refresh)
-window.addEventListener('storage',e=>{if(e.key==='daylist'&&e.newValue){delete state.cancel;Object.assign(state,JSON.parse(e.newValue));if(!list(chosen))chosen=state.lists[0].id;if(!views[current]&&!list(current))current='all';render()}})
+window.addEventListener('storage',e=>{if(e.key==='daylist'&&e.newValue){delete state.cancel;Object.assign(state,JSON.parse(e.newValue));state.theme=preference()||state.theme;applyTheme();if(!list(chosen))chosen=state.lists[0].id;if(!views[current]&&!list(current))current='all';render()}})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 
 

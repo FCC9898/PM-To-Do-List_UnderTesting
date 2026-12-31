@@ -3,20 +3,14 @@
  --ink:#203e39;--muted:#637872;--green:#107867;--green-dark:#065e50;--light:#e3f3ec;--border:#dfe7e2;
  --bg:#fafbf8;--surface:#ffffff;--side-bg:#f1f5ef;--side-border:#e5ebe4;--soft:#eff2ed;--hover:#edf4ef;
  --hero-bg:#e4f4ec;--nav-ink:#465e56;--active-bg:#d7ebe2;--active-ink:#086856;
- --side:248px;
+ --landscape:url(/lake.svg);--side:248px;
  font:16px/1.55 "Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--bg)
 }
 [data-theme="dark"]{
- --ink:#e4efec;--muted:#9cb2ac;--green:#38b59f;--green-dark:#269683;--light:#1d3b35;--border:#2b3e3a;
- --bg:#121b19;--surface:#1a2724;--side-bg:#16221f;--side-border:#253531;--soft:#22322e;--hover:#20322d;
- --hero-bg:#19352e;--nav-ink:#c4d8d2;--active-bg:#214a40;--active-ink:#7de5d1
-}
-@media(prefers-color-scheme:dark){
- :root:not([data-theme="light"]){
-  --ink:#e4efec;--muted:#9cb2ac;--green:#38b59f;--green-dark:#269683;--light:#1d3b35;--border:#2b3e3a;
-  --bg:#121b19;--surface:#1a2724;--side-bg:#16221f;--side-border:#253531;--soft:#22322e;--hover:#20322d;
-  --hero-bg:#19352e;--nav-ink:#c4d8d2;--active-bg:#214a40;--active-ink:#7de5d1
- }
+ color-scheme:dark;--landscape:url(/moonlake.svg);
+ --ink:#e4efec;--muted:#adc2c2;--green:#68d9bd;--green-dark:#98e8d3;--light:#1d3b38;--border:#35484c;
+ --bg:#101a1e;--surface:#19282d;--side-bg:#142126;--side-border:#2c3c40;--soft:#233538;--hover:#25413f;
+ --hero-bg:#142c31;--nav-ink:#c4d8d2;--active-bg:#93f0d733;--active-ink:#93f0d7
 }
 body,h1,h2,p{margin:0}
 button,input,select{font:inherit;color:inherit;min-width:0}
@@ -45,7 +39,7 @@ main{margin:auto;padding:32px 5vw 80px calc(var(--side) + 5vw);max-width:calc(92
 header{margin-bottom:24px;color:var(--muted);font-size:15px}
 #date{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #menu,#shade{display:none}
-.hero{background:var(--hero-bg) url(/lake.svg) right bottom/auto 100% no-repeat;border-radius:22px;padding:32px 36px;min-height:180px;display:flex;flex-direction:column;justify-content:center}
+.hero{background:var(--hero-bg) var(--landscape) right bottom/auto 100% no-repeat;border-radius:22px;padding:32px 36px;min-height:180px;display:flex;flex-direction:column;justify-content:center}
 h1{font-size:32px;max-width:60%;letter-spacing:1px}
 #progress{font-size:14px;color:var(--green);margin:7px 0 13px}
 .track{background:#c7e5da;width:29%;height:6px;border-radius:6px}
@@ -107,7 +101,7 @@ dialog::backdrop,#shade{background:#152e2859}
 .toastUndo{background:#38b59f;color:#0e2521;font-weight:700;padding:4px 10px;border-radius:8px;font-size:13px}
 .toastUndo:hover{background:#52cdb7;color:#0e2521}
 #search{margin-bottom:18px}
-@media(max-width:1080px){.hero{background-size:70% auto;background-position:right bottom;background-image:linear-gradient(90deg,var(--hero-bg),transparent 48%),url(/lake.svg);background-size:100% 100%,auto 100%;background-position:right bottom}}
+@media(max-width:1080px){.hero{background-size:70% auto;background-position:right bottom;background-image:linear-gradient(90deg,var(--hero-bg),transparent 48%),var(--landscape);background-size:100% 100%,auto 100%;background-position:right bottom}}
 @media(max-width:900px){
 aside{display:none}
 .open aside,.open #shade{display:flex}
@@ -119,7 +113,7 @@ main{padding:20px 5vw 70px}
 main{padding:calc(12px + env(safe-area-inset-top)) 16px 60px}
 header.row{gap:2px;margin-bottom:13px;font-size:13px}
 header button{padding:6px}
-.hero{padding:22px 19px;min-height:146px;border-radius:17px;background-image:linear-gradient(90deg,var(--hero-bg) 20%,transparent 72%),url(/lake.svg);background-position:right bottom,76% bottom}
+.hero{padding:22px 19px;min-height:146px;border-radius:17px;background-image:linear-gradient(90deg,var(--hero-bg) 20%,transparent 72%),var(--landscape);background-position:right bottom,76% bottom}
 h1{font-size:25px}
 #progress{font-size:13px}
 .track{width:42%}
@@ -363,7 +357,7 @@ body.quickbar{flex-direction:column}
 .shop button:disabled{opacity:.58}
 .shop button:not(:disabled):hover{background:var(--light)}
 .petTabs{flex-wrap:wrap}
-.trail{height:144px;background:#d1eee3 url(/lake.svg) center bottom/cover;border-radius:15px;position:relative;margin-bottom:12px}
+.trail{height:144px;background:#d1eee3 var(--landscape) center bottom/cover;border-radius:15px;position:relative;margin-bottom:12px}
 .route{position:absolute;top:73%;left:12%;width:76%;border-top:3px dashed white}
 .route:after{content:'⚑';position:absolute;right:-9px;bottom:-8px;color:#995324;font-size:32px}
 .traveler{position:absolute;bottom:24%;transform:translateX(-50%)}
@@ -391,3 +385,23 @@ html:lang(en) #chips button{word-break:normal;overflow-wrap:anywhere}
  html:lang(en) #chips button{padding:6px;font-size:12px}
  html:lang(en) .section{gap:6px}
 }
+
+aside .brand{margin-bottom:16px}
+#themes{display:flex;flex:none;padding:3px;gap:2px;background:var(--soft);border:1px solid var(--border);border-radius:12px;margin-bottom:16px}
+#themes button{flex:1;padding:6px 4px;font-size:13px}
+#themes [aria-pressed=true]{background:var(--surface);color:var(--active-ink);font-weight:650;box-shadow:0 1px 4px #081d2420}
+#themeBtn{gap:5px}
+@media(max-width:700px){#themeBtn span{display:none}}
+[data-theme="dark"] :is(.primary,.importLink,.done .tick,.calendar .selected),
+[data-theme="dark"] #batchBar button.primary,[data-theme="dark"] #presentBar button{color:#082b27}
+[data-theme="dark"] .buddies button[aria-pressed=true]:after{color:#082b27}
+[data-theme="dark"] .xp{background:#102328f5;color:#c4ded7;border:1px solid #446161}
+[data-theme="dark"] .xp b{color:#b4f2de}
+[data-theme="dark"] .xpTrack,[data-theme="dark"] .track{background:#345059}
+[data-theme="dark"] .trail{background-color:var(--hero-bg)}
+[data-theme="dark"] #office #notice{background:#402f20;color:#ffd298}
+[data-theme="dark"] :is(#error,#stats button:first-child b,.tags .red,#quickError){color:#ffa68f}
+[data-theme="dark"] .done strong,[data-theme="dark"] ::placeholder{color:#99b4b4}
+[data-theme="dark"] dialog::backdrop{background:#02090cb3}
+[data-theme="dark"] .pmCard :is(.r1,.r2){color:#ffd073}
+[data-theme="dark"] .pmCard .r3{color:#ffa68f}

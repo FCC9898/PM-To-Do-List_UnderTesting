@@ -1,4 +1,7 @@
-日序 Daylist 1.22.0 · 繁中 / English • Windows 10/11 x64
+日序 Daylist 1.23.0 · 繁中 / English • Windows 10/11 x64
+
+1.23.0 在側欄選擇淺色、深色或跟隨系統。右上角月亮與太陽可一鍵切換。
+Choose Light, Dark or System in the sidebar. Use the moon or sun for a quick switch.
 
 1.22.0 於首頁頂端切換語言，偏好會保留在本機。切換語言不會修改待辦或提醒時間。
 Choose English from the top bar. Daylist remembers your language on this device.

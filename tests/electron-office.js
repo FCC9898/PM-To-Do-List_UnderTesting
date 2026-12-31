@@ -52,6 +52,10 @@ try{
   assert.equal(fs.readdirSync(joined('upgrade-backups')).length,1)
   assert.equal(await page.evaluate(()=>window.daylistDesktop.load().data.tasks[0].name),'舊版工作')
  }
+ await page.locator('[data-mode=dark]').click()
+ assert.equal(await page.getAttribute('html','data-theme'),'dark')
+ assert.equal(await page.evaluate(()=>window.daylistDesktop.load().data.theme),'dark')
+ await page.locator('[data-mode=auto]').click()
  await page.selectOption('#language','en')
  assert.equal(await page.locator('#title').textContent(),'All tasks')
  await page.waitForFunction(()=>document.documentElement.lang==='en')
