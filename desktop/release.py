@@ -69,31 +69,44 @@ def publish_installer(target):
     """Promote a verified release without copying directly over the live EXE."""
     root=target.parent.parent
     exe=root/'Daylist-Setup.exe'
-    checksum=exe.with_suffix('.sha256')
+    version=json.loads((target/'release.json').read_text(encoding='utf-8'))['version']
+    if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?',version):
+        raise ValueError('Invalid installer version')
+    versioned=root/f'Daylist-Setup-{version}.exe'
     lines=(target/'SHA256SUMS.txt').read_text(encoding='ascii').splitlines()
     hashes=[line.split('  ')[0] for line in lines if line.endswith('  '+exe.name)]
     if len(hashes)!=1 or not re.fullmatch('[0-9a-f]{64}',hashes[0]):
         raise ValueError('Missing or ambiguous installer checksum')
     with tempfile.TemporaryDirectory(dir=root) as tmp:
-        staged=Path(tmp)/exe.name
-        staged_sum=Path(tmp)/checksum.name
-        shutil.copyfile(target/exe.name,staged)
-        if sha256_file(staged)!=hashes[0]:
-            raise ValueError('Installer checksum mismatch')
-        staged_sum.write_text(hashes[0]+'  '+exe.name+'\n',encoding='ascii')
-        previous=Path(tmp)/'previous.sha256'
-        if checksum.exists():
-            shutil.copyfile(checksum,previous)
-        staged_sum.replace(checksum)
+        # Prepare both names independently so overwriting one cannot alter the other.
+        stage=Path(tmp)
+        pending=[]
+        for dest in (versioned,exe):
+            staged=stage/dest.name
+            shutil.copyfile(target/exe.name,staged)
+            if sha256_file(staged)!=hashes[0]:
+                raise ValueError('Installer checksum mismatch')
+            staged_sum=staged.with_suffix('.sha256')
+            staged_sum.write_text(hashes[0]+'  '+dest.name+'\n',encoding='ascii')
+            pending.extend([staged_sum,staged])
+        # Replace the fixed EXE last. A locked installer must not leave mixed versions.
+        changed=[]
         try:
-            staged.replace(exe)
+            for staged in pending:
+                dest=root/staged.name
+                previous=stage/('previous-'+dest.name)
+                if dest.exists():
+                    shutil.copyfile(dest,previous)
+                staged.replace(dest)
+                changed.append((dest,previous))
         except OSError:
-            # Windows can refuse replacement while the installer is running.
-            if previous.exists():
-                previous.replace(checksum)
-            else:
-                checksum.unlink()
+            for dest,previous in reversed(changed):
+                if previous.exists():
+                    previous.replace(dest)
+                else:
+                    dest.unlink()
             raise
+    return versioned
 
 def release(args):
     if args.offline and args.mode!='dev':
@@ -123,7 +136,8 @@ def release(args):
         lines=[sha256_file(f)+'  '+f.name for f in sorted(out.iterdir())]
         (out/'SHA256SUMS.txt').write_text('\n'.join(lines)+'\n',encoding='ascii')
         out.rename(target)
-    publish_installer(target)
+    versioned=publish_installer(target)
+    print('Installer:',versioned)
     print('Verified:',target)
     print('Updated:',base.parent/'Daylist-Setup.exe')
 

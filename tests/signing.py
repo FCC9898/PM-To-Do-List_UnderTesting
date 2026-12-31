@@ -20,12 +20,21 @@ class Signing(unittest.TestCase):
             checksum=root/'Daylist-Setup.sha256'
             source=target/exe.name
             manifest=target/'SHA256SUMS.txt'
+            metadata=target/'release.json'
+            metadata.write_text('{"version":"1.22.0"}')
             source.write_bytes(b'first')
             manifest.write_text(release.sha256_file(source)+'  '+exe.name+'\n')
             release.publish_installer(target)
             self.assertEqual(exe.read_bytes(),b'first')
             original=checksum.read_bytes()
             self.assertEqual(original,manifest.read_bytes())
+            first=root/'Daylist-Setup-1.22.0.exe'
+            self.assertEqual(first.read_bytes(),b'first')
+            target=target.rename(root/'releases'/'1.23.0-dev')
+            (target/'release.json').write_text('{"version":"1.23.0"}')
+            source=target/exe.name
+            manifest=target/'SHA256SUMS.txt'
+            second=root/'Daylist-Setup-1.23.0.exe'
             source.write_bytes(b'next')
             with self.assertRaises(ValueError):
                 release.publish_installer(target)
@@ -38,9 +47,14 @@ class Signing(unittest.TestCase):
                 return replace(path,destination)
             with patch.object(Path,'replace',locked), self.assertRaises(PermissionError):
                 release.publish_installer(target)
+            self.assertFalse(second.exists())
+            self.assertFalse(second.with_suffix('.sha256').exists())
             self.assertEqual(checksum.read_bytes(),original)
             self.assertEqual(exe.read_bytes(),b'first')
             release.publish_installer(target)
+            self.assertEqual(first.read_bytes(),b'first')
+            self.assertEqual(second.read_bytes(),b'next')
+            self.assertEqual(second.with_suffix('.sha256').read_text(),release.sha256_file(source)+'  '+second.name+'\n')
             self.assertEqual(exe.read_bytes(),b'next')
             self.assertEqual(checksum.read_bytes(),manifest.read_bytes())
 
